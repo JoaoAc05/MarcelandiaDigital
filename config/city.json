@@ -179,7 +179,7 @@
         "enabled": true,
         "row": "A",
         "offsetZ": -8.4,
-        "intervalSeconds": 4.5,
+        "intervalSeconds": 5,
         "rotationDeg": 0,
         "slides": [
           {
