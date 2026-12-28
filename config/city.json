@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "city": {
+    "name": "Marcelândia Digital",
+    "contactPhone": "5566996361752",
+    "minRows": 4
+  },
+  "sectors": [
+    {
+      "id": "contabilidade",
+      "name": "Contabilidade",
+      "color": "#447da4"
+    },
+    {
+      "id": "construcao",
+      "name": "Tintas e acabamentos",
+      "color": "#d6a64d"
+    },
+    {
+      "id": "vestuario",
+      "name": "Vestuário",
+      "color": "#b45686"
+    },
+    {
+      "id": "alimentacao",
+      "name": "Alimentação",
+      "color": "#d68e9a"
+    },
+    {
+      "id": "servicos",
+      "name": "Serviços",
+      "color": "#5e968a"
+    },
+    {
+      "id": "comercio",
+      "name": "Comércio",
+      "color": "#b98e56"
+    },
+    {
+      "id": "utilidade-publica",
+      "name": "Utilidade pública",
+      "color": "#4595a8"
+    }
+  ],
+  "lots": [
+    {
+      "code": "A01",
+      "open": true
+    },
+    {
+      "code": "A02",
+      "open": true
+    },
+    {
+      "code": "A03",
+      "open": true
+    },
+    {
+      "code": "B01",
+      "open": true
+    },
+    {
+      "code": "B02",
+      "open": true
+    },
+    {
+      "code": "B03",
+      "open": true
+    },
+    {
+      "code": "C01",
+      "open": true
+    },
+    {
+      "code": "C02",
+      "open": true
+    },
+    {
+      "code": "C03",
+      "open": true
+    },
+    {
+      "code": "D01",
+      "open": true
+    },
+    {
+      "code": "D02",
+      "open": true
+    },
+    {
+      "code": "D03",
+      "open": false
+    }
+  ],
+  "companies": [
+    {
+      "id": "orcontec",
+      "name": "Orcontec",
+      "sector": "contabilidade",
+      "subtitle": "Contabilidade e consultoria",
+      "description": "Serviços contábeis e consultoria empresarial para empresas e produtores rurais.",
+      "url": "https://orcontecweb.com.br/",
+      "color": "#37688c",
+      "logo": "brands/orcontec.webp",
+      "lot": "B02",
+      "model": "office",
+      "whatsapp": "5566996649762"
+    },
+    {
+      "id": "decor",
+      "name": "Decor Colors",
+      "sector": "construcao",
+      "subtitle": "Tintas e acabamentos",
+      "description": "Cores, revestimentos e soluções decorativas para transformar ambientes.",
+      "url": "https://joaoac05.github.io/DecorColors/",
+      "color": "#dbb65e",
+      "logo": "brands/decor.png",
+      "lot": "B03",
+      "model": "paints",
+      "whatsapp": "5566999064143"
+    },
+    {
+      "id": "serigraff",
+      "name": "Serigraff",
+      "sector": "vestuario",
+      "subtitle": "Uniformes e personalização",
+      "description": "Camisetas, uniformes e produtos personalizados para escolas, empresas e eventos.",
+      "url": "https://joaoac05.github.io/Serigraff/",
+      "color": "#b45385",
+      "logo": "brands/serigraff.jpg",
+      "lot": "A02",
+      "model": "apparel",
+      "whatsapp": "5566999511056"
+    },
+    {
+      "id": "doce",
+      "name": "Doce Sabor",
+      "sector": "alimentacao",
+      "subtitle": "Confeitaria artesanal",
+      "description": "Doces e encomendas para celebrar momentos especiais.",
+      "url": "https://joaoac05.github.io/DoceSabor/",
+      "color": "#df99aa",
+      "logo": "brands/doce.webp",
+      "lot": "A03",
+      "model": "confectionery",
+      "whatsapp": "5566996124820"
+    },
+    {
+      "id": "prefeitura",
+      "name": "Prefeitura de Marcelândia",
+      "sector": "utilidade-publica",
+      "kind": "public-service",
+      "subtitle": "Administração municipal",
+      "description": "Acesse o portal oficial da Prefeitura de Marcelândia para consultar informações, serviços e canais de atendimento do município.",
+      "url": "https://www.marcelandia.mt.gov.br/",
+      "color": "#427c73",
+      "lot": "D01",
+      "model": "cityhall",
+      "whatsapp": "556635363101"
+    },
+    {
+      "id": "aguas-marcelandia",
+      "name": "Águas de Marcelândia",
+      "sector": "utilidade-publica",
+      "kind": "public-service",
+      "subtitle": "Abastecimento de água",
+      "description": "Acesse a página da Águas de Marcelândia para consultar os comunicados e os canais oficiais da concessionária.",
+      "url": "https://www.aegeamt.com.br/comunicados/aguas-de-marcelandia/",
+      "color": "#368fb8",
+      "lot": "D02",
+      "model": "waterworks",
+      "whatsapp": "558006476060"
+    }
+  ],
+  "advertising": {
+    "billboards": [
+      {
+        "id": "avenida-01",
+        "enabled": true,
+        "row": "A",
+        "offsetZ": -8.4,
+        "intervalSeconds": 4.5,
+        "rotationDeg": 0,
+        "slides": [
+          {
+            "companyId": "orcontec"
+          },
+          {
+            "companyId": "decor"
+          },
+          {
+            "companyId": "serigraff"
+          },
+          {
+            "companyId": "doce"
+          }
+        ],
+        "column": "4"
+      },
+      {
+        "id": "outdoor-02",
+        "enabled": true,
+        "row": "D",
+        "column": "3",
+        "offsetZ": -8.4,
+        "rotationDeg": 0,
+        "intervalSeconds": 5,
+        "slides": [
+          {
+            "companyId": "orcontec"
+          },
+          {
+            "text": "SUA EMPRESA AQUI",
+            "subtitle": "Anuncie conosco",
+            "color": "#315a47"
+          }
+        ]
+      }
+    ],
+    "airplane": {
+      "enabled": true,
+      "intervalSeconds": 46,
+      "flightSeconds": 17,
+      "altitude": 32,
+      "slides": [
+        {
+          "text": "MARCELÂNDIA DIGITAL",
+          "subtitle": "SUA EMPRESA AQUI",
+          "color": "#315a47"
+        },
+        {
+          "companyId": "orcontec"
+        },
+        {
+          "companyId": "decor"
+        },
+        {
+          "companyId": "serigraff"
+        },
+        {
+          "companyId": "doce"
+        }
+      ]
+    }
+  },
+  "environments": [
+    {
+      "id": "jardim-avenida",
+      "lot": "A04",
+      "model": "park",
+      "enabled": true
+    },
+    {
+      "id": "praca-central",
+      "lot": "B04",
+      "model": "plaza",
+      "enabled": true
+    },
+    {
+      "id": "jardim",
+      "lot": "C04",
+      "model": "garden",
+      "enabled": true
+    },
+    {
+      "id": "parquinho",
+      "lot": "D04",
+      "model": "playground",
+      "enabled": true
+    }
+  ],
+  "taxis": [
+    {
+      "id": "taxi-maicom",
+      "name": "Maicom Fernandes",
+      "whatsapp": "5566996018815",
+      "enabled": true,
+      "color": "#f8ce59",
+      "speed": 5.2,
+      "routeOffset": 0.1
+    }
+  ]
+}

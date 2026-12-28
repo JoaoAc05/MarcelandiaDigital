@@ -1,0 +1,29 @@
+{
+  "name": "marcelandia-digital",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run validate:config && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-transform-types tests/verify-city.mjs && node --experimental-transform-types tests/verify-performance.mjs",
+    "manage": "node --experimental-transform-types scripts/manage-city.mjs",
+    "validate:config": "node --experimental-transform-types scripts/manage-city.mjs validate",
+    "benchmark": "node scripts/benchmark-scene.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.180.0",
+    "lucide-react": "^0.468.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "typescript": "^5.8.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.180.0"
+  }
+}
