@@ -16,8 +16,7 @@ import {
   RotateCcw,
   RotateCw,
   LocateFixed,
-  Move,
-  MousePointer2,
+  ChevronsRight,
   ExternalLink,
   X,
   Map,
@@ -58,7 +57,15 @@ import type { CityAPI, CityDiagnostics } from './city';
 import { track, initAnalytics } from './analytics';
 import { Privacy } from './privacy';
 import { LotOffer } from './lot-offer';
-import { isNightAt } from './experience-policy';
+import {
+  isNightAt,
+  NAVIGATION_IDLE_MS,
+  toggleSector,
+  sectorIncludes,
+  showCompactPin,
+  placeMapMarker,
+  type MapRect,
+} from './experience-policy';
 import './style.css';
 const icons: Record<string, typeof Landmark> = {
   contabilidade: Landmark,
@@ -116,37 +123,79 @@ function App() {
     [mobileMenu, setMobileMenu] = useState(false),
     [showLots, setShowLots] = useState(false),
     [publicOpen, setPublicOpen] = useState(false),
-    [sectorsOpen, setSectorsOpen] = useState(false);
+    [sectorsOpen, setSectorsOpen] = useState(false),
+    [controlsVisible, setControlsVisible] = useState(true);
   const stage = useRef<HTMLDivElement>(null),
+    mapStage = useRef<HTMLElement>(null),
+    navigation = useRef<HTMLDivElement>(null),
     api = useRef<CityAPI | null>(null),
     labels = useRef<Record<string, HTMLButtonElement | null>>({}),
+    pins = useRef<Record<string, HTMLButtonElement | null>>({}),
     leaders = useRef<Record<string, HTMLSpanElement | null>>({}),
     pickRef = useRef<(id: string) => void>(() => {});
   const tourIndex = useRef(0);
   const manualTheme = useRef(false);
+  const navigationVisible = useRef(true);
+  const lastNavigationActivity = useRef(performance.now());
+  function setNavigationVisible(value: boolean) {
+    if (navigationVisible.current === value) return;
+    navigationVisible.current = value;
+    setControlsVisible(value);
+  }
+  function wakeNavigation() {
+    lastNavigationActivity.current = performance.now();
+    setNavigationVisible(true);
+  }
+  function toggleNavigation() {
+    lastNavigationActivity.current = performance.now();
+    setNavigationVisible(!navigationVisible.current);
+  }
+  useEffect(() => {
+    if (loading || fallback || !controlsVisible) return;
+    lastNavigationActivity.current = performance.now();
+    let timeout = 0;
+    const check = () => {
+      const remaining = NAVIGATION_IDLE_MS - (performance.now() - lastNavigationActivity.current);
+      const nav = navigation.current;
+      const engaged =
+        nav?.querySelector(':focus-visible') ||
+        (matchMedia('(hover: hover) and (pointer: fine)').matches && nav?.matches(':hover'));
+      if (remaining > 0 || engaged) {
+        timeout = window.setTimeout(check, Math.max(300, remaining));
+        return;
+      }
+      setNavigationVisible(false);
+    };
+    timeout = window.setTimeout(check, NAVIGATION_IDLE_MS);
+    return () => window.clearTimeout(timeout);
+  }, [loading, fallback, controlsVisible]);
   const latest = useRef({
     night,
+    sector,
     filteredIds: [...companies, ...taxis].map((c) => c.id),
     selectedId: null as string | null,
   });
   const startTime = useRef(performance.now());
+  const normalizedQuery = normalize(query);
   const matchesQuery = (c: Company) =>
-    normalize(c.name + ' ' + c.subtitle).includes(normalize(query));
+    normalize(c.name + ' ' + c.subtitle).includes(normalizedQuery);
   const filteredCommercial = commercialCompanies.filter(
-      (c) => (sector === 'all' || c.sector === sector) && matchesQuery(c),
+      (c) => sectorIncludes(sector, c.sector) && matchesQuery(c),
     ),
-    filteredPublic = publicServices.filter(matchesQuery),
+    matchingPublic = publicServices.filter(matchesQuery),
+    filteredPublic = matchingPublic.filter((c) => sectorIncludes(sector, c.sector, true)),
     filtered = [...filteredCommercial, ...filteredPublic];
   const filteredTaxis = taxis.filter(
     (t) =>
-      (sector === 'all' || sector === 'taxis') &&
+      sectorIncludes(sector, 'taxis') &&
       normalize(
         [t.name, 'táxi transporte', t.subtitle, t.description].filter(Boolean).join(' '),
-      ).includes(normalize(query)),
+      ).includes(normalizedQuery),
   );
   const filteredIds = [...filtered, ...filteredTaxis].map((c) => c.id);
   latest.current = {
     night,
+    sector,
     filteredIds,
     selectedId: selected?.id || selectedPlot?.id || selectedTaxi?.id || null,
   };
@@ -155,6 +204,7 @@ function App() {
       p = vacantPlots.find((p) => p.id === id),
       t = taxis.find((t) => t.id === id);
     if (!c && !p && !t) return;
+    if (source === 'map' && !p && !latest.current.filteredIds.includes(id)) return;
     setSelected(c || null);
     setSelectedPlot(p || null);
     setSelectedTaxi(t || null);
@@ -194,122 +244,99 @@ function App() {
             node,
             (id) => pickRef.current(id),
             (positions) => {
-              const occupied: { x: number; y: number; w: number; h: number }[] = [];
-              // Read sizes together, then write positioning together to avoid forced layout per label.
+              const W = node.clientWidth,
+                H = node.clientHeight;
+              const bounds = node.getBoundingClientRect();
+              const occupied: MapRect[] = [];
+              // Real overlay rectangles prevent both visual collisions and accidental clicks.
+              const obstacles: MapRect[] = Array.from(
+                mapStage.current?.querySelectorAll<HTMLElement>(
+                  '.map-title, .scene-actions, .map-controls, .ambient-controls, .mobile-filters, .map-bottom .orientation, .detail-panel, .privacy-panel, .diagnostic-panel',
+                ) || [],
+              ).flatMap((overlay) => {
+                if (
+                  !overlay.getClientRects().length ||
+                  getComputedStyle(overlay).visibility === 'hidden'
+                )
+                  return [];
+                const r = overlay.getBoundingClientRect();
+                return [
+                  {
+                    left: r.left - bounds.left,
+                    top: r.top - bounds.top,
+                    right: r.right - bounds.left,
+                    bottom: r.bottom - bounds.top,
+                  },
+                ];
+              });
+              // Measure all sizes before writing transforms. Compact pins have their own stable size.
               const measured = Object.entries(positions)
-                .map(([id, p]) => {
-                  const el = labels.current[id];
-                  return el ? { id, p, el, w: el.offsetWidth, h: el.offsetHeight } : null;
+                .flatMap(([id, p]) => {
+                  const el = labels.current[id],
+                    pin = pins.current[id];
+                  return el
+                    ? [
+                        {
+                          id,
+                          p,
+                          el,
+                          pin,
+                          w: el.offsetWidth,
+                          h: el.offsetHeight,
+                          pw: pin?.offsetWidth ?? 0,
+                          ph: pin?.offsetHeight ?? 0,
+                        },
+                      ]
+                    : [];
                 })
-                .filter((v) => v !== null)
                 .sort((a, b) => {
                   const priority = (id: string) =>
                     id.startsWith('plot-') ? 2 : id.startsWith('taxi-') ? 1 : 0;
                   return priority(a.id) - priority(b.id) || a.p.y - b.p.y;
                 });
-              const updates: {
-                el: HTMLButtonElement;
-                leader: HTMLSpanElement | null;
-                anchorX: number;
-                anchorY: number;
-                x: number;
-                y: number;
-                visible: boolean;
-              }[] = [];
-              for (const { id, p, el, w, h } of measured) {
-                let x = p.x,
-                  y = p.y,
-                  visible = p.visible;
-                const plot = id.startsWith('plot-');
-                if (visible && el.disabled) {
-                  updates.push({
-                    el,
-                    leader: leaders.current[id] || null,
-                    anchorX: p.x,
-                    anchorY: p.y,
-                    x,
-                    y,
-                    visible: false,
-                  });
-                  continue;
+              const updates = measured.map(({ id, p, el, pin, w, h, pw, ph }) => {
+                const label =
+                  p.visible && p.showName && !el.disabled
+                    ? placeMapMarker(p, w, h, W, H, obstacles, occupied)
+                    : null;
+                const marker =
+                  !label &&
+                  p.visible &&
+                  pin &&
+                  !pin.disabled &&
+                  showCompactPin(id, latest.current.sector, !el.disabled)
+                    ? placeMapMarker(p, pw, ph, W, H, obstacles, occupied, true)
+                    : null;
+                const placed = label || marker;
+                if (placed) occupied.push(placed.rect);
+                return { el, pin, label, marker, leader: leaders.current[id], anchor: p, placed };
+              });
+              for (const { el, pin, label, marker, leader, anchor, placed } of updates) {
+                for (const [button, point] of [
+                  [el, label],
+                  [pin, marker],
+                ] as const) {
+                  if (!button) continue;
+                  if (point)
+                    button.style.transform =
+                      'translate3d(' +
+                      Math.round(point.x) +
+                      'px,' +
+                      Math.round(point.y) +
+                      'px,0) translate(-50%,-100%)';
+                  button.style.visibility = point ? 'visible' : 'hidden';
                 }
-                if (visible) {
-                  const W = node.clientWidth,
-                    H = node.clientHeight,
-                    minTop = W < 760 ? 151 : 95;
-                  const safeRight = id.startsWith('taxi-') ? 76 : 6;
-                  const clampX = (v: number) =>
-                    Math.max(w / 2 + 6, Math.min(W - w / 2 - safeRight, v));
-                  const fits = (xx: number, yy: number) =>
-                    yy - h >= minTop &&
-                    yy <= H - 26 &&
-                    !occupied.some(
-                      (b) =>
-                        Math.abs(xx - b.x) < (w + b.w) / 2 + 4 &&
-                        Math.abs(yy - h / 2 - (b.y - b.h / 2)) < (h + b.h) / 2 + 5,
-                    );
-                  // Search nearby positions first, including horizontal offsets, instead of stacking labels far above the buildings.
-                  const candidates: { x: number; y: number; cost: number }[] = [];
-                  for (const dy of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5])
-                    for (const dx of [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2]) {
-                      const xx = clampX(p.x + dx * (w + 14)),
-                        yy = p.y + dy * (h + 5);
-                      if (fits(xx, yy))
-                        candidates.push({
-                          x: xx,
-                          y: yy,
-                          cost:
-                            Math.abs(xx - p.x) * 0.95 +
-                            Math.abs(yy - p.y) * 1.25 +
-                            (dy > 0 ? 17 : 0),
-                        });
-                    }
-                  candidates.sort((a, b) => a.cost - b.cost);
-                  if (candidates.length) {
-                    x = candidates[0].x;
-                    y = candidates[0].y;
-                  } else if (
-                    plot ||
-                    id.startsWith('taxi-') ||
-                    W < 760 ||
-                    matchMedia('(pointer: coarse)').matches
-                  )
-                    visible = false;
-                  else {
-                    x = clampX(x);
-                    y = Math.max(minTop + h, Math.min(H - 26, y));
-                  }
-                  if (visible) occupied.push({ x, y, w, h });
-                }
-                updates.push({
-                  el,
-                  leader: leaders.current[id] || null,
-                  anchorX: p.x,
-                  anchorY: p.y,
-                  x,
-                  y,
-                  visible,
-                });
-              }
-              for (const { el, leader, anchorX, anchorY, x, y, visible } of updates) {
-                el.style.transform =
-                  'translate3d(' +
-                  Math.round(x) +
-                  'px,' +
-                  Math.round(y) +
-                  'px,0) translate(-50%,-100%)';
-                el.style.visibility = visible ? 'visible' : 'hidden';
                 if (leader) {
-                  const dx = x - anchorX,
-                    dy = y - anchorY,
-                    length = Math.hypot(dx, dy);
-                  leader.style.visibility = visible && length > 10 ? 'visible' : 'hidden';
+                  const dx = placed ? placed.x - anchor.x : 0;
+                  const dy = placed ? placed.y - anchor.y : 0;
+                  const length = Math.hypot(dx, dy);
+                  leader.style.visibility = placed && length > 10 ? 'visible' : 'hidden';
                   leader.style.width = Math.round(length) + 'px';
                   leader.style.transform =
                     'translate3d(' +
-                    Math.round(anchorX) +
+                    Math.round(anchor.x) +
                     'px,' +
-                    Math.round(anchorY) +
+                    Math.round(anchor.y) +
                     'px,0) rotate(' +
                     Math.atan2(dy, dx) +
                     'rad)';
@@ -381,6 +408,32 @@ function App() {
     }
   }, [sector, query]);
   useEffect(() => {
+    api.current?.refreshLabels();
+  }, [
+    controlsVisible,
+    sector,
+    query,
+    selected,
+    selectedPlot,
+    selectedTaxi,
+    privacyOpen,
+    flying,
+    closed,
+    mobileMenu,
+    loading,
+    fallback,
+  ]);
+  useEffect(() => {
+    const root = mapStage.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => api.current?.refreshLabels());
+    for (const overlay of root.querySelectorAll<HTMLElement>(
+      '.map-title, .scene-actions, .map-controls, .mobile-filters, .ambient-controls, .detail-panel, .privacy-panel',
+    ))
+      observer.observe(overlay);
+    return () => observer.disconnect();
+  }, [loading, fallback, selected, selectedPlot, selectedTaxi, privacyOpen]);
+  useEffect(() => {
     try {
       localStorage.setItem('md-visited', JSON.stringify(visited));
     } catch {}
@@ -422,8 +475,9 @@ function App() {
     track('airplane_request', { request_result: result });
   }
   function selectSector(s: Sector | 'all') {
-    track('sector_filter', { sector_id: s });
-    setSector(s);
+    const next = toggleSector(sector, s);
+    track('sector_filter', { sector_id: next });
+    setSector(next);
     setTour(false);
     setSelected(null);
     setSelectedPlot(null);
@@ -568,13 +622,21 @@ function App() {
                 >
                   <Landmark size={17} />
                   <strong>Utilidade pública</strong>
-                  <span>{filteredPublic.length}</span>
+                  <span>{matchingPublic.length}</span>
                   <ChevronRight className="public-chevron" size={16} />
                 </button>
                 <div id="public-services-list" hidden={!publicOpen}>
-                  {filteredPublic.map(companyRow)}
-                  {!filteredPublic.length && (
-                    <p className="public-empty">Nenhum serviço encontrado.</p>
+                  {sector !== 'all' ? (
+                    <button className="public-clear-filter" onClick={() => selectSector('all')}>
+                      Limpar filtro de setor
+                    </button>
+                  ) : (
+                    <>
+                      {filteredPublic.map(companyRow)}
+                      {!filteredPublic.length && (
+                        <p className="public-empty">Nenhum serviço encontrado.</p>
+                      )}
+                    </>
                   )}
                 </div>
               </section>
@@ -742,7 +804,13 @@ function App() {
               <ChevronRight size={17} />
             </a>
             <footer className="credit">
-              <button className="privacy-link" onClick={() => setPrivacyOpen(true)}>
+              <button
+                className="privacy-link"
+                onClick={() => {
+                  setMobileMenu(false);
+                  setPrivacyOpen(true);
+                }}
+              >
                 Privacidade
               </button>
               <span>
@@ -754,7 +822,33 @@ function App() {
             </footer>
           </div>
         </aside>
-        <main className="map-stage">
+        <main
+          className="map-stage"
+          ref={mapStage}
+          onPointerDownCapture={(e) => {
+            const target = e.target as Element;
+            if (
+              !target.closest('.navigation-toggle') &&
+              (navigationVisible.current || target.closest('.canvas-stage'))
+            )
+              wakeNavigation();
+          }}
+          onPointerMoveCapture={(e) => {
+            if (
+              (e.pointerType === 'mouse' || e.buttons > 0) &&
+              (navigationVisible.current || (e.target as Element).closest('.canvas-stage'))
+            )
+              wakeNavigation();
+          }}
+          onWheelCapture={(e) => {
+            if (navigationVisible.current || (e.target as Element).closest('.canvas-stage'))
+              wakeNavigation();
+          }}
+          onKeyDownCapture={(e) => {
+            if (!(e.target as Element).closest('.navigation-toggle') && navigationVisible.current)
+              wakeNavigation();
+          }}
+        >
           <div ref={stage} className="canvas-stage" aria-busy={loading} />
           {loading && (
             <div className="city-loading" role="status">
@@ -854,18 +948,6 @@ function App() {
               </button>
             </div>
           </div>
-          <div className="mobile-filters">
-            {[{ id: 'all' as const, name: 'Todos' }, ...directorySectors].map((s) => (
-              <button
-                key={s.id}
-                onClick={() => selectSector(s.id)}
-                className={sector === s.id ? 'active' : ''}
-                aria-pressed={sector === s.id}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
           <div className="labels" aria-label="Estabelecimentos na cidade">
             <div aria-hidden="true" className="label-leaders">
               {companies.map((c) => (
@@ -954,46 +1036,87 @@ function App() {
                 {p.tier === 'premium' && <b aria-hidden="true">★</b>}
               </button>
             ))}
+            {[...companies, ...taxis].map((entity) => (
+              <button
+                key={'pin-' + entity.id}
+                ref={(el) => {
+                  pins.current[entity.id] = el;
+                }}
+                type="button"
+                className="compact-map-pin"
+                aria-label={'Localizar ' + entity.name}
+                title={entity.name}
+                style={{ '--brand': entity.color } as React.CSSProperties}
+                disabled={!showCompactPin(entity.id, sector, filteredIds.includes(entity.id))}
+                onClick={() => {
+                  setTour(false);
+                  pick(entity.id);
+                }}
+              >
+                <span className="compact-pin-dot" aria-hidden="true" />
+              </button>
+            ))}
           </div>
-          <div className="map-controls">
-            <div className="control-group">
+          {!fallback && (
+            <div className="map-controls" ref={navigation}>
               <button
-                aria-label="Aproximar"
-                title="Aproximar"
-                onClick={() => api.current?.zoom(1.19)}
+                className="navigation-toggle"
+                type="button"
+                aria-controls="map-navigation-buttons"
+                aria-expanded={controlsVisible}
+                aria-label={
+                  controlsVisible ? 'Recolher controles do mapa' : 'Mostrar controles do mapa'
+                }
+                title={controlsVisible ? 'Recolher controles do mapa' : 'Mostrar controles do mapa'}
+                onClick={toggleNavigation}
               >
-                <Plus size={22} />
+                {controlsVisible ? <ChevronsRight size={18} /> : <Compass size={21} />}
               </button>
-              <button
-                aria-label="Afastar"
-                title="Afastar"
-                onClick={() => api.current?.zoom(1 / 1.19)}
+              <div
+                id="map-navigation-buttons"
+                className="map-control-buttons"
+                hidden={!controlsVisible}
               >
-                <Minus size={22} />
-              </button>
+                <div className="control-group">
+                  <button
+                    aria-label="Aproximar"
+                    title="Aproximar"
+                    onClick={() => api.current?.zoom(1.19)}
+                  >
+                    <Plus size={22} />
+                  </button>
+                  <button
+                    aria-label="Afastar"
+                    title="Afastar"
+                    onClick={() => api.current?.zoom(1 / 1.19)}
+                  >
+                    <Minus size={22} />
+                  </button>
+                </div>
+                <div className="control-group">
+                  <button
+                    aria-label="Girar à esquerda"
+                    title="Girar à esquerda"
+                    onClick={() => api.current?.rotate(-Math.PI / 6)}
+                  >
+                    <RotateCcw size={19} />
+                  </button>
+                  <button
+                    aria-label="Girar à direita"
+                    title="Girar à direita"
+                    onClick={() => api.current?.rotate(Math.PI / 6)}
+                  >
+                    <RotateCw size={19} />
+                  </button>
+                </div>
+                <div className="control-group">
+                  <button aria-label="Redefinir câmera" title="Redefinir câmera" onClick={reset}>
+                    <LocateFixed size={21} />
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="control-group">
-              <button
-                aria-label="Girar à esquerda"
-                title="Girar à esquerda"
-                onClick={() => api.current?.rotate(-Math.PI / 6)}
-              >
-                <RotateCcw size={19} />
-              </button>
-              <button
-                aria-label="Girar à direita"
-                title="Girar à direita"
-                onClick={() => api.current?.rotate(Math.PI / 6)}
-              >
-                <RotateCw size={19} />
-              </button>
-            </div>
-            <div className="control-group">
-              <button aria-label="Redefinir câmera" title="Redefinir câmera" onClick={reset}>
-                <LocateFixed size={21} />
-              </button>
-            </div>
-          </div>
+          )}
           {!fallback && (
             <div className="ambient-controls">
               {config.advertising.airplane.enabled && (
@@ -1030,15 +1153,18 @@ function App() {
                 <small>Mapa ilustrativo · não geográfico</small>
               </div>
             </div>
-            <div className="navigation-hint">
-              <Move size={14} />
-              <span>Arraste na horizontal</span>
-              <i />
-              <span>Scroll para zoom</span>
-              <i />
-              <MousePointer2 size={14} />
-              <span>Clique para explorar</span>
-            </div>
+          </div>
+          <div className="mobile-filters">
+            {[{ id: 'all' as const, name: 'Todos' }, ...directorySectors].map((s) => (
+              <button
+                key={s.id}
+                onClick={() => selectSector(s.id)}
+                className={sector === s.id ? 'active' : ''}
+                aria-pressed={sector === s.id}
+              >
+                {s.name}
+              </button>
+            ))}
           </div>
           {selectedPlot && <LotOffer key={selectedPlot.id} plot={selectedPlot} onClose={reset} />}
           {selected && (
@@ -1172,13 +1298,6 @@ function App() {
               <span>Resolução: {Math.round(diagnostics.quality * 100)}%</span>
             </aside>
           )}
-          <button
-            className="privacy-map-link"
-            aria-label="Preferências de privacidade"
-            onClick={() => setPrivacyOpen(true)}
-          >
-            Privacidade
-          </button>
           <Privacy open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
         </main>
       </div>

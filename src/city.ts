@@ -35,7 +35,7 @@ import {
   type SceneStats,
 } from './optimization';
 import { SoftwareRenderer, invalidateTexture } from './software';
-import { AnimationClock, showMapLabel } from './experience-policy';
+import { AnimationClock, showMapLabel, type MapLabelPosition } from './experience-policy';
 const palette = {
   grass: 0x93b88d,
   grassDark: 0x597d64,
@@ -1496,6 +1496,7 @@ export type CityAPI = {
   setNight: (v: boolean) => void;
   setAnimationsPaused: (v: boolean) => void;
   filter: (ids: string[]) => void;
+  refreshLabels: () => void;
   select: (id: string | null) => void;
   requestFlight: () => 'started' | 'already-flying' | 'unavailable';
   diagnostics: () => CityDiagnostics;
@@ -1504,7 +1505,7 @@ export type CityAPI = {
 export function mountCity(
   host: HTMLDivElement,
   onPick: (id: string) => void,
-  onLabels: (p: Record<string, { x: number; y: number; visible: boolean }>) => void,
+  onLabels: (p: Record<string, MapLabelPosition>) => void,
   onFlightChange: (flying: boolean) => void = () => {},
 ): CityAPI {
   const scene = new THREE.Scene();
@@ -1747,10 +1748,15 @@ export function mountCity(
     const r = renderer.domElement.getBoundingClientRect();
     pointer.set(((x - r.left) / r.width) * 2 - 1, (-(y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, camera);
-    return ray.intersectObjects([...groups.values(), ...taxiGroups.values()], true).find((h) => {
-      const id = h.object.userData.company;
-      return id?.startsWith('plot-') || filtered.has(id);
-    })?.object.userData.company as string | undefined;
+    // Do not pick through an inactive building into another one behind it.
+    const first = ray
+      .intersectObjects(
+        [...groups.values(), ...[...taxiGroups.values()].filter((g) => g.visible)],
+        true,
+      )
+      .find((h) => typeof h.object.userData.company === 'string');
+    const id = first?.object.userData.company as string | undefined;
+    return id && (id.startsWith('plot-') || filtered.has(id)) ? id : undefined;
   }
   const orbitRadius = Math.max(295, Math.hypot(width, depth) * 1.25);
   camera.far = orbitRadius * 3;
@@ -1820,10 +1826,9 @@ export function mountCity(
     ...vacantPlots.map((p) => ({ id: p.id, position: p.position, height: 2.8 })),
   ];
   function labels() {
-    const r: Record<string, { x: number; y: number; visible: boolean }> = {};
+    const r: Record<string, MapLabelPosition> = {};
     const w = lastWidth,
       h = lastHeight;
-    const minY = w < 760 ? 165 : 95;
     for (const item of [
       ...labelItems,
       ...taxis.map((t) => {
@@ -1838,14 +1843,8 @@ export function mountCity(
       r[item.id] = {
         x,
         y,
-        visible:
-          anchor.z < 1 &&
-          anchor.z > -1 &&
-          x > 14 &&
-          x < w - 14 &&
-          y > minY &&
-          y < h - 26 &&
-          showMapLabel(item.id, camera.zoom, w, mobile),
+        visible: anchor.z < 1 && anchor.z > -1 && x >= 0 && x <= w && y >= 0 && y <= h,
+        showName: showMapLabel(item.id, camera.zoom, w, mobile),
       };
     }
     onLabels(r);
@@ -2005,6 +2004,10 @@ export function mountCity(
       }
     },
     setNight,
+    refreshLabels() {
+      labelsDirty = true;
+      dirty = true;
+    },
     filter(ids) {
       const next = new Set(ids);
       if (next.size === filtered.size && [...next].every((id) => filtered.has(id))) return;
@@ -2023,8 +2026,9 @@ export function mountCity(
             if (!show) {
               if (!o.userData.dim) {
                 const clone = original.clone() as THREE.MeshStandardMaterial;
-                clone.color?.lerp(new THREE.Color(0x738a7e), 0.75);
+                clone.color?.lerp(new THREE.Color(0x6a8075), 0.78).multiplyScalar(0.62);
                 clone.emissiveIntensity = 0;
+                clone.emissiveMap = null;
                 clone.transparent = false;
                 clone.opacity = 1;
                 clone.depthWrite = true;

@@ -466,6 +466,7 @@ button:disabled {
 }
 .map-stage {
   position: relative;
+  isolation: isolate;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -570,6 +571,7 @@ button:disabled {
 .labels {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   overflow: hidden;
 }
@@ -591,6 +593,7 @@ button:disabled {
   box-shadow: 0 5px 14px #183e3540;
   border-radius: 7px;
   padding: 8px 10px;
+  
   font-weight: 750;
   pointer-events: auto;
   transition:
@@ -634,12 +637,44 @@ button:disabled {
 }
 .map-controls {
   position: absolute;
+  z-index: 5;
   right: 23px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 7px;
+}
+.map-control-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.map-control-buttons[hidden] {
+  display: none;
+}
+.navigation-toggle {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid #aabbac;
+  background: #f2f6e9f5;
+  color: #375e4c;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px #46614c24;
+}
+.navigation-toggle:hover {
+  background: #c9dfb5;
+}
+.night .navigation-toggle {
+  background: #28433f;
+  color: #e5eedb;
+  border-color: #5b796a;
+}
+.night .navigation-toggle:hover {
+  background: #456b59;
 }
 .control-group {
   display: flex;
@@ -667,6 +702,7 @@ button:disabled {
 }
 .map-bottom {
   position: absolute;
+  z-index: 3;
   bottom: 20px;
   left: 25px;
   right: 25px;
@@ -709,23 +745,7 @@ button:disabled {
   width: 37px;
   height: 37px;
 }
-.navigation-hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  color: #516f5f;
-  background: #e6efe1c9;
-  padding: 9px 12px;
-  border: 1px solid #bdd1bd;
-  border-radius: 9px;
-}
-.navigation-hint i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #86a390;
-}
+
 .mobile-filters {
   display: none;
 }
@@ -741,7 +761,7 @@ button:disabled {
   padding: 19px;
   box-shadow: 0 12px 35px #18332b48;
   animation: slide-in 0.22s ease-out;
-  z-index: 4;
+  z-index: 6;
 }
 .detail-close {
   position: absolute;
@@ -855,7 +875,6 @@ button:disabled {
   background: #d0d99c;
 }
 .night .control-group,
-.night .navigation-hint,
 .night .tour-button {
   background: #28433fdf;
   color: #e5eedb;
@@ -896,10 +915,7 @@ button:disabled {
   .brand {
     min-width: auto;
   }
-  .navigation-hint {
-    font-size: 10px;
-    gap: 5px;
-  }
+
   .orientation small {
     font-size: 9px;
   }
@@ -1012,23 +1028,26 @@ button:disabled {
     position: absolute;
     left: 0;
     right: 0;
-    top: 98px;
-    gap: 6px;
+    top: auto;
+    bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+    gap: 5px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
     scrollbar-width: none;
-    padding: 0 14px 8px;
-    z-index: 3;
+    padding: 2px 10px 4px;
+    z-index: 4;
     pointer-events: auto;
   }
   .mobile-filters button {
     flex-shrink: 0;
     border-radius: 20px;
-    background: #edf4e6de;
+    background: #edf4e6f5;
     color: #355645;
     border: 1px solid #adc8ad;
     font-size: 11px;
     font-weight: 650;
-    padding: 7px 11px;
+    padding: 6px 10px;
     white-space: nowrap;
   }
   .mobile-filters button.active {
@@ -1059,32 +1078,12 @@ button:disabled {
     height: 18px;
   }
   .map-bottom {
-    left: 13px;
-    right: 13px;
-    bottom: 11px;
-    justify-content: center;
+    display: none;
   }
   .orientation {
     display: none;
   }
-  .navigation-hint {
-    font-size: 10px;
-    gap: 7px;
-  }
-  .navigation-hint span:first-of-type {
-    font-size: 0;
-  }
-  .navigation-hint span:first-of-type:after {
-    content: 'Arraste';
-    font-size: 10px;
-  }
-  .navigation-hint span:nth-of-type(2) {
-    font-size: 0;
-  }
-  .navigation-hint span:nth-of-type(2):after {
-    content: 'Pinça para zoom';
-    font-size: 10px;
-  }
+
   .building-label {
     font-size: 11px;
     padding: 6px 7px;
@@ -1377,16 +1376,10 @@ button:disabled {
   .scene-actions .mode-toggle {
     padding: 3px;
   }
-  .mobile-filters {
-    top: 136px;
-    padding-top: 2px;
-  }
   .map-controls {
     top: 56%;
   }
-  .map-bottom .navigation-hint span:first-of-type:after {
-    content: 'Arraste na horizontal';
-  }
+
   .plot-label {
     font-size: 9px;
     padding: 4px 5px;
@@ -1541,8 +1534,7 @@ button:disabled {
   justify-content: space-between;
   gap: 6px;
 }
-.privacy-link,
-.privacy-map-link {
+.privacy-link {
   background: none;
   color: inherit;
   font-size: 11px;
@@ -1550,17 +1542,7 @@ button:disabled {
   text-underline-offset: 3px;
   padding: 4px;
 }
-.privacy-map-link {
-  position: absolute;
-  bottom: 3px;
-  right: 18px;
-  z-index: 3;
-  color: #466e56;
-  font-size: 10px;
-}
-.night .privacy-map-link {
-  color: #b5cdbb;
-}
+
 .privacy-panel {
   position: absolute;
   z-index: 20;
@@ -1676,12 +1658,12 @@ button:disabled {
   .scene-actions .tour-button {
     min-height: 42px;
   }
-  .mobile-filters {
-    top: 137px;
-  }
   .mobile-filters button {
-    min-height: 36px;
-    font-size: 12px;
+    min-height: 38px;
+    font-size: 11px;
+  }
+  .mobile-filters::-webkit-scrollbar {
+    display: none;
   }
   .control-group button {
     width: 43px;
@@ -1696,15 +1678,9 @@ button:disabled {
     padding: 6px 7px;
     min-height: 28px;
   }
-  .map-bottom {
-    bottom: 22px;
-  }
-  .privacy-map-link {
-    bottom: 3px;
-    right: 9px;
-  }
+
   .detail-panel {
-    bottom: 53px;
+    bottom: calc(53px + env(safe-area-inset-bottom, 0px));
     max-height: 57dvh;
     overflow: auto;
     padding: 14px;
@@ -1717,7 +1693,7 @@ button:disabled {
   }
   .privacy-panel {
     right: 10px;
-    bottom: 52px;
+    bottom: calc(55px + env(safe-area-inset-bottom, 0px));
     width: calc(100% - 20px);
     max-height: 72dvh;
     overflow: auto;
@@ -1735,9 +1711,6 @@ button:disabled {
   .map-header {
     top: 8px;
     gap: 4px;
-  }
-  .mobile-filters {
-    top: 115px;
   }
   .map-controls {
     top: 62%;
@@ -1886,6 +1859,61 @@ button:disabled {
     min-height: 40px;
     padding: 7px 10px;
   }
+}
+/* Small, clickable brand-colour pins replace names at distant zoom with a sector filter.
+   The transparent hit area is larger than the visible symbol. */
+.compact-map-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0 0 5px;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  visibility: hidden;
+  pointer-events: auto;
+  background: transparent;
+  color: var(--brand);
+  z-index: 1;
+  touch-action: manipulation;
+}
+.compact-map-pin:disabled {
+  display: none;
+}
+.compact-pin-dot {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 2px;
+  transform: rotate(-45deg);
+  box-shadow: -1px 2px 6px #123b33a3;
+  background: var(--brand, #427c73);
+}
+.compact-pin-dot::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: #fff;
+  border-radius: 50%;
+}
+.compact-map-pin:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid #dce8ac;
+}
+.public-clear-filter {
+  display: block;
+  width: 100%;
+  padding: 8px 6px;
+  color: #d7e9ce;
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 /* Filtered labels are hidden so the active sector's locations remain readable. */
 .building-label.dimmed {
@@ -2119,7 +2147,7 @@ button:disabled {
 /* Keep the flight control above the map footer. */
 .ambient-controls {
   position: absolute;
-  bottom: 85px;
+  bottom: 72px;
   left: 25px;
   z-index: 3;
   display: flex;
@@ -2132,7 +2160,7 @@ button:disabled {
 @media (max-width: 760px) {
   .ambient-controls {
     left: 12px;
-    bottom: 77px;
+    bottom: calc(55px + env(safe-area-inset-bottom, 0px));
   }
   .map-stage:has(.detail-panel) .ambient-controls {
     visibility: hidden;
@@ -2141,7 +2169,7 @@ button:disabled {
 @media (max-height: 500px) and (max-width: 900px) {
   .ambient-controls {
     left: 12px;
-    bottom: 64px;
+    bottom: calc(55px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -2395,7 +2423,7 @@ button:disabled {
     left: 12px;
     right: 12px;
     width: auto;
-    bottom: 53px;
+    bottom: calc(53px + env(safe-area-inset-bottom, 0px));
     max-height: min(73dvh, calc(100% - 190px));
     gap: 9px;
     padding: 12px;
@@ -2414,5 +2442,45 @@ button:disabled {
     bottom: 9px;
     width: min(375px, 66vw);
     max-height: 78dvh;
+  }
+}
+
+/* Short landscape screens retain access to every camera button without covering the header. */
+@media (max-height: 500px) and (max-width: 900px) and (orientation: landscape) {
+  .map-controls {
+    top: auto;
+    bottom: calc(55px + env(safe-area-inset-bottom, 0px));
+    right: 9px;
+    transform: none;
+    flex-direction: row;
+    gap: 4px;
+  }
+  .map-control-buttons,
+  .control-group {
+    flex-direction: row;
+    gap: 0;
+  }
+  .map-control-buttons {
+    gap: 4px;
+  }
+  .navigation-toggle {
+    width: 36px;
+    height: 36px;
+  }
+  .control-group button {
+    width: 36px;
+    height: 34px;
+    border-bottom: 0;
+    border-right: 1px solid #c7d8c3;
+  }
+  .control-group button:last-child {
+    border-right: 0;
+  }
+  .map-stage:has(.detail-panel) .map-controls {
+    visibility: hidden;
+  }
+  .detail-panel,
+  .plot-panel {
+    bottom: calc(53px + env(safe-area-inset-bottom, 0px));
   }
 }

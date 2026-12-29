@@ -42,10 +42,20 @@ JavaScript/TypeScript, ponto e vírgula e quebra de linha LF.
   desde que o visitante não o tenha escolhido manualmente.
 - Os nomes dos estabelecimentos ficam ocultos em telas móveis ou estreitas
   até o zoom 1.8. O nome de veículos exige esse nível de aproximação em qualquer
-  tamanho de tela. O catálogo continua acessível.
+  tamanho de tela. Ao selecionar um setor, os estabelecimentos correspondentes
+  usam um pin da cor da empresa quando o nome não puder ser mostrado. A posição
+  dos marcadores evita os controles e os painéis do mapa.
+- No celular, os filtros ficam em uma faixa horizontal compacta na parte
+  inferior. Selecionar novamente o setor ativo restaura Todos. Os serviços
+  públicos também são escurecidos e desativados ao filtrar um setor comercial.
+- Os controles do mapa se recolhem após 6,5 segundos de inatividade. O ícone de
+  bússola e as interações com o mapa os restauram; também é possível recolhê-los
+  manualmente. O aviso de gestos foi removido.
+- As preferências de privacidade continuam acessíveis no menu lateral;
+  a solicitação de consentimento continua sendo apresentada quando necessária.
 - As animações iniciam automaticamente e funcionam em WebGL e Canvas.
   A preferência de movimento reduzido continua respeitada nas transições da
-  câmera; o controle de pausa permite interromper veículos e voo.
+  câmera.
   Ao ocultar a aba, a simulação deixa de avançar; retoma ao retornar.
 - O avião utiliza intervalo e duração definidos em
   `config/city.json`. O botão de acionamento antecipa um voo.
