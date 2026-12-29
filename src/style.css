@@ -593,7 +593,7 @@ button:disabled {
   box-shadow: 0 5px 14px #183e3540;
   border-radius: 7px;
   padding: 8px 10px;
-  
+
   font-weight: 750;
   pointer-events: auto;
   transition:

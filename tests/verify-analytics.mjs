@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
 
 const id = 'G-TEST123456';
 const root = new URL('../', import.meta.url);
 const bundle = await build({
-  entryPoints: [new URL('src/analytics.ts', root).pathname],
+  entryPoints: [fileURLToPath(new URL('src/analytics.ts', root))],
   bundle: true,
   write: false,
   platform: 'browser',
