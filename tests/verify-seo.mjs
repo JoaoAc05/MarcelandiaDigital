@@ -11,7 +11,8 @@ import {
   entityDescription,
 } from '../src/seo-policy.ts';
 const { companies } = compileCity(raw);
-assert.ok(SHARE_IMAGE.endsWith('/compartilhar.jpg'));
+assert.equal(SITE_ORIGIN, 'https://marcelandiadigital.com.br');
+assert.equal(SHARE_IMAGE, SITE_ORIGIN + '/compartilhar.jpg');
 for (const c of companies) {
   const path = entityPath(c);
   assert.ok(path.startsWith(isPublicService(c) ? 'servicos/' : 'empresas/'));

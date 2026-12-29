@@ -49,8 +49,9 @@ for (let i = 0; i < 9; i++) quality.update(i * 32, 35, true);
 assert.ok(quality.scale < 1);
 quality.update(340, 16, false);
 assert.equal(quality.scale, 1);
-const hosts = ['marcelandia.joaoac.com.br'];
+const hosts = ['marcelandiadigital.com.br', 'www.marcelandiadigital.com.br'];
 assert.equal(analyticsEnabled('G-EXAMPLE1234', hosts[0], hosts), true);
+assert.equal(analyticsEnabled('G-EXAMPLE1234', hosts[1], hosts), true);
 assert.equal(analyticsEnabled('G-EXAMPLE1234', 'localhost', hosts), false);
 assert.equal(analyticsEnabled('', hosts[0], hosts), false);
 assert.equal(readConsent(null), 'unset');
@@ -73,9 +74,9 @@ assert.deepEqual(eventParameters('city_ready', { renderer: 'Canvas', load_ms: 12
 });
 assert.equal(
   sanitizedLocation(
-    'https://marcelandia.joaoac.com.br/?utm_source=instagram&contact=a%40b.com#secret',
+    'https://marcelandiadigital.com.br/?utm_source=instagram&contact=a%40b.com#secret',
   ),
-  'https://marcelandia.joaoac.com.br/?utm_source=instagram',
+  'https://marcelandiadigital.com.br/?utm_source=instagram',
 );
 assert.deepEqual(
   eventParameters('public_service_view', {

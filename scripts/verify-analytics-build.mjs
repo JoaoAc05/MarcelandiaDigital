@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { analyticsEnabled } from '../src/analytics-policy.ts';
+import { SITE_ORIGIN } from '../src/seo-policy.ts';
 
 const settings = JSON.parse(
   readFileSync(new URL('../config/analytics.json', import.meta.url), 'utf8'),
@@ -7,7 +8,7 @@ const settings = JSON.parse(
 const id = (process.env.VITE_GA_MEASUREMENT_ID || settings.measurementId || '')
   .trim()
   .toUpperCase();
-const host = 'marcelandia.joaoac.com.br';
+const host = new URL(SITE_ORIGIN).hostname;
 
 function fail(message) {
   console.error('[Analytics] ' + message);
@@ -21,6 +22,13 @@ if (!analyticsEnabled(id, host, settings.allowedHostnames)) {
 }
 
 const built = process.argv.includes('--built');
+const cname = readFileSync(
+  new URL(built ? '../dist/CNAME' : '../public/CNAME', import.meta.url),
+  'utf8',
+).trim();
+if (cname !== host || !settings.allowedHostnames.includes('www.' + host)) {
+  fail('CNAME, SEO e domínios permitidos pelo Analytics devem corresponder ao domínio oficial.');
+}
 const html = readFileSync(
   new URL(built ? '../dist/index.html' : '../index.html', import.meta.url),
   'utf8',

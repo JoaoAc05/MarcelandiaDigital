@@ -15,7 +15,7 @@ const bundle = await build({
   define: { 'import.meta.env.VITE_GA_MEASUREMENT_ID': JSON.stringify(id) },
 });
 
-function setup({ hostname = 'marcelandia.joaoac.com.br', search = '', previous = null } = {}) {
+function setup({ hostname = 'marcelandiadigital.com.br', search = '', previous = null } = {}) {
   const loaded = [];
   let reloads = 0;
   const storage = new Map(previous ? [['md-analytics-consent-v1', previous]] : []);

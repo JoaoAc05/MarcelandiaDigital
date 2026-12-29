@@ -88,8 +88,9 @@ O comando `npm run manage` permite ajustar ambos os deslocamentos, e
 O workflow existente em `.github/workflows/` executa os testes, validação de
 tipos e build, e publica o conteúdo de `dist/` no GitHub Pages.
 
-O domínio previsto é `marcelandia.joaoac.com.br`. O arquivo CNAME existente
-não deve ser removido.
+O domínio oficial é `marcelandiadigital.com.br`. O arquivo CNAME existente
+não deve ser removido. Para DNS, HTTPS, Analytics e redirecionamento do endereço anterior,
+consulte o [guia de migração de domínio](MIGRACAO-DOMINIO.md).
 
 ## Analytics
 
@@ -128,8 +129,8 @@ O build de produção gera uma página HTML para cada empresa e serviço públic
 a partir de `config/city.json`. Os IDs são permanentes: evite trocar o ID de
 uma empresa depois de divulgar seu link.
 
-- Empresa: `https://marcelandia.joaoac.com.br/empresas/orcontec/`
-- Serviço: `https://marcelandia.joaoac.com.br/servicos/hospital-municipal/`
+- Empresa: `https://marcelandiadigital.com.br/empresas/orcontec/`
+- Serviço: `https://marcelandiadigital.com.br/servicos/hospital-municipal/`
 - Os links com `?empresa=ID` também funcionam, inclusive durante o
   desenvolvimento local. Para testar a página HTML de produção com metadados,
   use `npm run build` e `npm run preview`.

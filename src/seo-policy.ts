@@ -1,6 +1,6 @@
 import { isPublicService, type CompanyInput } from './city-config.ts';
 
-export const SITE_ORIGIN = 'https://marcelandia.joaoac.com.br';
+export const SITE_ORIGIN = 'https://marcelandiadigital.com.br';
 export const CITY_TITLE = 'Marcelândia Digital | Empresas e serviços de Marcelândia, MT';
 export const CITY_DESCRIPTION =
   'Explore a cidade virtual 3D de Marcelândia, MT. Conheça empresas locais, acesse seus sites e WhatsApp e encontre serviços de utilidade pública.';

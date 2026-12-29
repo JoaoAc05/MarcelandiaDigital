@@ -7,7 +7,7 @@ onde empresas locais ganham vida em fachadas inspiradas em suas identidades
 visuais. Cada estabelecimento é uma oportunidade de descobrir serviços, conhecer
 marcas e entrar em contato diretamente com quem faz parte da nossa cidade.
 
-[Explore Marcelândia Digital](https://marcelandia.joaoac.com.br/)
+[Explore Marcelândia Digital](https://marcelandiadigital.com.br/)
 
 ## Sua empresa em destaque
 

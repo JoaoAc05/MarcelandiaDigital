@@ -137,7 +137,7 @@ devem permanecer privados.
 Use UTM em links distribuídos pelos clientes, sem nomes de pessoas.
 Exemplo:
 
-`https://marcelandia.joaoac.com.br/empresas/orcontec/?utm_source=instagram&utm_medium=social&utm_campaign=lancamento`
+`https://marcelandiadigital.com.br/empresas/orcontec/?utm_source=instagram&utm_medium=social&utm_campaign=lancamento`
 
 Para QR code de material impresso, use `utm_source=qrcode`,
 `utm_medium=offline` e campanha coerente. Assim é possível comparar canais

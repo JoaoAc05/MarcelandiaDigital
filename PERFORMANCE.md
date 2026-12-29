@@ -37,8 +37,8 @@ O GA4 é recomendado para este estágio: é compatível com hospedagem estática
 
 ### Configuração
 
-1. Em https://analytics.google.com/, crie uma propriedade, por exemplo, **Marcelândia Digital**. Defina Brasil e o fuso apropriado.
-2. Administrador → Fluxos de dados → Adicionar fluxo → Web. Informe `https://marcelandia.joaoac.com.br/`, nome do fluxo e copie o ID de medição (formato G-XXXXXXXXXX).
+1. Em https://analytics.google.com/, mantenha a propriedade existente **Marcelândia Digital**, com seu histórico, dimensões personalizadas e relatórios.
+2. Administrador → Fluxos de dados → selecione o fluxo Web existente → editar → URL do site: `https://marcelandiadigital.com.br/`. Não crie outro fluxo: mantenha o mesmo ID de medição (G-XXXXXXXXXX).
 3. No repositório GitHub: Settings → Secrets and variables → Actions → Variables → New repository variable. Nome: `GA_MEASUREMENT_ID`. Valor: seu ID. O workflow envia esse valor para o build. Alternativamente, preencha `measurementId` em `config/analytics.json` e faça commit. Não é necessário segredo nem API key.
 4. Recomenda-se desativar Medição otimizada no fluxo (em especial cliques de saída, busca interna e interações com formulários), pois temos eventos próprios. Mantenha Google Signals e personalização de anúncios desativados. O código envia page_view manualmente.
 5. Faça novo deploy (Actions → Deploy GitHub Pages → Run workflow, ou push). Confirme que o domínio e HTTPS estão ativos. O rastreamento está limitado ao hostname oficial configurado em `allowedHostnames`; localhost e o preview ChatGPT não coletam.
