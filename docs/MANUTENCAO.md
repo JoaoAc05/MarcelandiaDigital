@@ -62,7 +62,18 @@ não deve ser removido.
 
 ## Analytics
 
-O snippet já inserido no `index.html` foi mantido, agora dentro do
-`head`. A integração opcional em `src/analytics.ts` permanece como estava.
-A validação da coleta, do consentimento e a definição de indicadores devem
-ser tratadas na próxima etapa, sem duplicar tags.
+A coleta é feita diretamente pelo GA4, sem contêiner do Tag Manager no HTML.
+Em Settings → Secrets and variables → Actions → Variables, configure a variável
+de repositório `GA_MEASUREMENT_ID` com o ID real do fluxo Web da propriedade (G-…).
+O workflow utiliza esse valor durante a compilação e verifica que o ID está presente
+nos arquivos publicados. Também é possível definir `measurementId` em
+`config/analytics.json` como alternativa; a variável do workflow tem prioridade.
+
+Um ID ausente ou inválido interrompe o deploy oficial, evitando publicar
+uma versão sem coleta personalizada. O desenvolvimento local continua funcionando
+sem ID. A coleta só é habilitada no domínio autorizado e após consentimento.
+
+Depois de um novo deploy, acesse o domínio oficial com `?analytics_debug=1`,
+aceite a coleta nas preferências e teste os cliques no DebugView. O parâmetro
+ativa a depuração apenas para aquela página, sem liberar a coleta sem consentimento.
+Não use IDs fictícios em produção nem adicione uma segunda tag.

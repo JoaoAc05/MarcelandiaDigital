@@ -26,9 +26,13 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run check
-      - run: npm run build
+      - name: Build and verify Analytics
         env:
           VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+        run: |
+          node --experimental-transform-types scripts/verify-analytics-build.mjs
+          npm run build
+          node --experimental-transform-types scripts/verify-analytics-build.mjs --built
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

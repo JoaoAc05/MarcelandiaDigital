@@ -22,6 +22,9 @@ export const analyticsAvailable = analyticsEnabled(
   window.location.hostname,
   settings.allowedHostnames,
 );
+// Explicit opt-in for administrator tests. Regular visitors are not placed in debug mode.
+const debugMode = new URLSearchParams(window.location.search).get('analytics_debug') === '1';
+const debugParameters = debugMode ? { debug_mode: true } : {};
 let current: Consent = 'unset';
 let initialized = false;
 try {
@@ -57,6 +60,7 @@ function start() {
   const location = sanitizedLocation(window.location.href),
     referrer = document.referrer ? sanitizedLocation(document.referrer) : '';
   window.gtag('config', id, {
+    ...debugParameters,
     send_page_view: false,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
@@ -64,6 +68,8 @@ function start() {
     page_referrer: referrer,
   });
   window.gtag('event', 'page_view', {
+    ...debugParameters,
+    send_to: id,
     page_location: location,
     page_referrer: referrer,
     page_title: 'Marcelândia Digital',
@@ -94,5 +100,9 @@ export function initAnalytics() {
 }
 export function track(name: AnalyticsEvent, params: Record<string, string | number> = {}) {
   if (!analyticsAvailable || current !== 'granted' || !initialized || !window.gtag) return;
-  window.gtag('event', name, eventParameters(name, params));
+  window.gtag('event', name, {
+    ...eventParameters(name, params),
+    ...debugParameters,
+    send_to: id,
+  });
 }

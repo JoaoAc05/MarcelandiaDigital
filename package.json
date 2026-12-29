@@ -8,7 +8,7 @@
     "build": "npm run validate:config && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "test": "node --experimental-transform-types tests/verify-city.mjs && node --experimental-transform-types tests/verify-performance.mjs && node --experimental-transform-types tests/verify-experience.mjs",
+    "test": "node --experimental-transform-types tests/verify-city.mjs && node --experimental-transform-types tests/verify-performance.mjs && node --experimental-transform-types tests/verify-experience.mjs && node tests/verify-analytics.mjs",
     "manage": "node --experimental-transform-types scripts/manage-city.mjs",
     "validate:config": "node --experimental-transform-types scripts/manage-city.mjs validate",
     "benchmark": "node scripts/benchmark-scene.mjs",
