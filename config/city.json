@@ -273,6 +273,8 @@
     {
       "id": "taxi-maicom",
       "name": "Maicom Fernandes",
+      "subtitle": "Translado e encomendas",
+      "description": "Corridas locais, translado de passageiros entre Marcelândia e Sinop e transporte de pequenas encomendas.",
       "whatsapp": "5566996018815",
       "enabled": true,
       "color": "#f8ce59",

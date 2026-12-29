@@ -84,6 +84,13 @@ Opcionalmente, registre dimensões personalizadas service_id e request_result, a
 
 
 ## Complemento v0.8
-O táxi é um grupo dinâmico, com malhas agrupadas por material; seu marcador acompanha a posição projetada. A renderização via Canvas atualiza o táxi em cadência reduzida. Com movimento reduzido, o táxi permanece estacionado. Os novos ambientes usam os mesmos mecanismos de agrupamento estático e materiais existentes. A nova versão necessita benchmark em dispositivos reais antes de assumir números de desempenho.
+O táxi é um grupo dinâmico, com malhas agrupadas por material; seu marcador acompanha a posição projetada. A renderização via Canvas atualiza o táxi em cadência reduzida. Na versão 0.9, a preferência de movimento reduzido afeta as transições da câmera, mas não impede o funcionamento do tráfego ou do voo. O visitante pode pausar o movimento de veículos e avião pelo controle no mapa. Os novos ambientes usam os mesmos mecanismos de agrupamento estático e materiais existentes. A nova versão necessita benchmark em dispositivos reais antes de assumir números de desempenho.
 
 Eventos opcionais (com consentimento): company_whatsapp_click (company_id, sector_id), public_service_whatsapp_click (service_id), taxi_view (taxi_id, selection_source), taxi_whatsapp_click (taxi_id). Nenhum telefone, texto da mensagem ou nome de usuário é enviado.
+
+
+## Complemento v0.9
+
+O tráfego ambiente também é atualizado no renderizador Canvas, com cadência de 180 ms para os carros e 220 ms para os táxis. O avião utiliza um relógio de simulação ativo enquanto a aba está visível; a pausa não altera os intervalos configurados. Os nomes móveis aparecem a partir de zoom 1,8 e os marcadores dos táxis seguem essa regra em qualquer dispositivo.
+
+O navegador de teste utilizou Canvas, com verificação de voo, tráfego e marcadores em desktop e em viewport de 390 × 844. Os testes automatizados também verificam a programação dos voos e o horário local. Não equivale a um benchmark em dispositivo físico ou GPU WebGL.

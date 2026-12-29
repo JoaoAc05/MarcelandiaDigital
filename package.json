@@ -1,6 +1,6 @@
 {
   "name": "marcelandia-digital",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,22 +8,25 @@
     "build": "npm run validate:config && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "test": "node --experimental-transform-types tests/verify-city.mjs && node --experimental-transform-types tests/verify-performance.mjs",
+    "test": "node --experimental-transform-types tests/verify-city.mjs && node --experimental-transform-types tests/verify-performance.mjs && node --experimental-transform-types tests/verify-experience.mjs",
     "manage": "node --experimental-transform-types scripts/manage-city.mjs",
     "validate:config": "node --experimental-transform-types scripts/manage-city.mjs validate",
-    "benchmark": "node scripts/benchmark-scene.mjs"
+    "benchmark": "node scripts/benchmark-scene.mjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" \"tests/**/*.{mjs,html}\" \"config/**/*.json\" \"index.html\" \"vite.config.ts\" \"tsconfig.json\" \"package.json\" \".github/workflows/*.yml\" \".prettierrc.json\" \"README.md\" \"docs/**/*.md\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" \"tests/**/*.{mjs,html}\" \"config/**/*.json\" \"index.html\" \"vite.config.ts\" \"tsconfig.json\" \"package.json\" \".github/workflows/*.yml\" \".prettierrc.json\" \"README.md\" \"docs/**/*.md\""
   },
   "dependencies": {
+    "lucide-react": "^0.468.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "three": "^0.180.0",
-    "lucide-react": "^0.468.0"
+    "three": "^0.180.0"
   },
   "devDependencies": {
-    "vite": "^7.0.0",
-    "typescript": "^5.8.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/three": "^0.180.0"
+    "@types/three": "^0.180.0",
+    "prettier": "3.6.2",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0"
   }
 }
