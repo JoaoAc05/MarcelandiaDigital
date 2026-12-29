@@ -573,6 +573,9 @@ button:disabled {
   pointer-events: none;
   overflow: hidden;
 }
+.company-label {
+  font-size: 12px;
+}
 .building-label {
   position: absolute;
   left: 0;
@@ -588,7 +591,6 @@ button:disabled {
   box-shadow: 0 5px 14px #183e3540;
   border-radius: 7px;
   padding: 8px 10px;
-  font-size: 13px;
   font-weight: 750;
   pointer-events: auto;
   transition:
@@ -724,14 +726,6 @@ button:disabled {
   border-radius: 50%;
   background: #86a390;
 }
-.mini-caption {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  color: #65806d;
-  font-size: 10px;
-  white-space: nowrap;
-}
 .mobile-filters {
   display: none;
 }
@@ -854,7 +848,6 @@ button:disabled {
 .night .map-status,
 .night .orientation strong,
 .night .orientation small,
-.night .mini-caption,
 .night .compass-rose {
   color: #c7dcc9;
 }
@@ -902,9 +895,6 @@ button:disabled {
   }
   .brand {
     min-width: auto;
-  }
-  .map-bottom .mini-caption {
-    display: none;
   }
   .navigation-hint {
     font-size: 10px;
@@ -1802,6 +1792,7 @@ button:disabled {
   background: #20536a;
   border-color: #b5d8df;
   color: #f1f7f7;
+  font-size: 10px;
 }
 .public-label:after {
   background: #20536a;
@@ -1882,7 +1873,7 @@ button:disabled {
     font-size: 10px;
   }
   .public-label {
-    font-size: 10px;
+    font-size: 9px;
   }
   .map-stage:has(.detail-panel) .plane-action {
     visibility: hidden;
@@ -1981,6 +1972,61 @@ button:disabled {
 }
 .public-directory #public-services-list:not([hidden]) {
   padding: 1px 6px 6px;
+}
+
+/* The commercial filters occupy a single row until expanded, like public services. */
+.sector-directory {
+  border: 1px solid #3b564c;
+  border-radius: 9px;
+  padding: 0;
+  gap: 0;
+}
+.sector-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 43px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: transparent;
+  color: #d0dad0;
+  text-align: left;
+}
+.sector-toggle:hover {
+  background: #294943;
+}
+.sector-toggle > svg {
+  flex-shrink: 0;
+}
+.sector-toggle strong {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.sector-current {
+  color: #a9c1ae;
+  font-size: 12px;
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sector-chevron {
+  color: #a9bbae;
+  transition: transform 0.2s;
+}
+.sectors-open .sector-chevron {
+  transform: rotate(90deg);
+}
+.sector-list:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1px 6px 6px;
+}
+.sector-list[hidden] {
+  display: none;
 }
 
 /* 0.8: direct contact and a compact moving taxi marker, distinct from establishments. */

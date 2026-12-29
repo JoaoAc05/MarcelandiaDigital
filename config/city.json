@@ -89,7 +89,7 @@
     },
     {
       "code": "D03",
-      "open": false
+      "open": true
     }
   ],
   "companies": [
@@ -170,6 +170,18 @@
       "lot": "D02",
       "model": "waterworks",
       "whatsapp": "558006476060"
+    },
+    {
+      "id": "hospital-municipal",
+      "name": "Hospital Municipal Maria Zélia",
+      "sector": "utilidade-publica",
+      "kind": "public-service",
+      "subtitle": "Atendimento hospitalar",
+      "description": "Acesse a Carta de Serviços do município para consultar informações sobre atendimento, endereço e canais oficiais do Hospital Municipal Maria Zélia.",
+      "url": "https://ouvidoria.marcelandia.mt.gov.br/Carta-Servicos/Servico/Hospital-municipal-maria-zelia-589",
+      "color": "#359488",
+      "lot": "D03",
+      "model": "hospital"
     }
   ],
   "advertising": {
@@ -200,10 +212,11 @@
       {
         "id": "outdoor-02",
         "enabled": true,
-        "row": "D",
-        "column": "3",
-        "offsetZ": -8.4,
-        "rotationDeg": 0,
+        "row": "C",
+        "column": "1",
+        "offsetX": -8.8,
+        "offsetZ": -4.5,
+        "rotationDeg": 45,
         "intervalSeconds": 5,
         "slides": [
           {

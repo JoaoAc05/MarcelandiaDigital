@@ -26,6 +26,7 @@ import {
   billboardFootprint,
   rowZ,
   taxiPose,
+  avenueApproachSign,
   lotPosition,
   whatsappLink,
 } from '../src/city-config.ts';
@@ -34,6 +35,11 @@ import { StableCamera } from '../src/camera.ts';
 assert.equal(commercialCompanies.length + publicServices.length, companies.length);
 assert.ok(commercialCompanies.every((c) => c.kind !== 'public-service'));
 assert.ok(publicServices.every((c) => c.kind === 'public-service'));
+for (const service of publicServices) {
+  assert.equal(plots.find((p) => p.code === service.lot).companyId, service.id);
+  assert.ok(!vacantPlots.some((p) => p.code === service.lot));
+}
+
 assert.ok(
   config.advertising.billboards
     .flatMap((b) => b.slides)
@@ -121,10 +127,25 @@ civicFixture.companies.push({
   id: 'civic',
   lot: 'B01',
   kind: 'public-service',
-  model: 'cityhall',
+  model: 'hospital',
+  sector: 'utilidade-publica',
+  url: 'https://example.com/servico',
 });
-assert.equal(compileCity(civicFixture).commercialCompanies.length, 1);
-assert.equal(compileCity(civicFixture).publicServices.length, 1);
+const civicCity = compileCity(civicFixture);
+assert.equal(civicCity.commercialCompanies.length, 1);
+assert.equal(civicCity.publicServices.length, 1);
+assert.equal(civicCity.publicServices[0].model, 'hospital');
+assert.ok(!civicCity.vacantPlots.some((p) => p.code === 'B01'));
+assert.equal(companyContact(civicCity.publicServices[0]), undefined);
+const civicBoard = structuredClone(civicFixture);
+Object.assign(civicBoard.advertising.billboards[0], {
+  row: 'B',
+  column: '1',
+  offsetX: 0,
+  offsetZ: 0,
+  rotationDeg: 0,
+});
+assert.throws(() => compileCity(civicBoard), /Outdoor não pode ocupar lote de utilidade pública/);
 civicFixture.advertising.airplane.slides.push({ companyId: 'civic' });
 assert.throws(() => compileCity(civicFixture), /utilidade pública/);
 const before = compileCity(fixture);
@@ -133,6 +154,34 @@ assert.equal(before.vacantPlots.length, 1);
 const legacy = fixture.advertising.billboards[0];
 assert.equal(billboardColumn(legacy), 4);
 assert.deepEqual(billboardPosition(legacy), [72, rowZ(0)]);
+// Position offsets are independent of the rotation, with legacy X defaulting to zero.
+for (const rotationDeg of [0, 90, -90, 180, 45]) {
+  const rotated = { ...legacy, row: 'C', column: '1', offsetX: -3, offsetZ: 2, rotationDeg };
+  assert.deepEqual(billboardPosition(rotated), [-75, rowZ(2) + 2]);
+}
+for (const b of config.advertising.billboards) {
+  const foot = billboardFootprint(b);
+  assert.ok(Math.abs(b.offsetX ?? 0) + foot.halfX <= 16.5);
+  assert.ok(Math.abs(b.offsetZ) + foot.halfZ <= 11.5);
+}
+const lateral = structuredClone(fixture);
+lateral.advertising.billboards = [
+  { ...legacy, row: 'C', column: '1', offsetX: -14.8, offsetZ: 0, rotationDeg: 90 },
+];
+assert.doesNotThrow(() => compileCity(lateral));
+assert.deepEqual(billboardPosition(lateral.advertising.billboards[0]), [-86.8, rowZ(2)]);
+const parkBoardConflict = structuredClone(lateral);
+parkBoardConflict.environments = [{ id: 'play', lot: 'C01', model: 'playground', enabled: true }];
+assert.throws(() => compileCity(parkBoardConflict), /praça ou parquinho/);
+lateral.advertising.billboards[0].offsetX = 14.8;
+assert.doesNotThrow(() => compileCity(lateral));
+lateral.advertising.billboards[0].offsetX = -16;
+assert.throws(() => compileCity(lateral), /limites da quadra/);
+lateral.advertising.billboards[0].offsetX = '0';
+assert.throws(() => compileCity(lateral), /Outdoor inválido/);
+lateral.advertising.billboards[0].offsetX = -14.8;
+lateral.advertising.billboards[0].rotationDeg = 0;
+assert.throws(() => compileCity(lateral), /limites da quadra/);
 for (const [column, x] of [
   ['1', -72],
   ['2', -24],
@@ -189,8 +238,13 @@ assert.equal(flightPhase(17, air).visible, false);
 assert.equal(flightPhase(46, air).visible, true);
 assert.equal(flightPhase(46, air).slide, 1);
 // WhatsApp contact links are derived from each establishment/taxi, not from city owner.
+for (const c of commercialCompanies) assert.ok(c.whatsapp);
 for (const c of companies) {
-  assert.ok(c.whatsapp);
+  if (!c.whatsapp) {
+    assert.ok(c.kind === 'public-service', 'Only civic services may omit WhatsApp');
+    assert.equal(companyContact(c), undefined);
+    continue;
+  }
   assert.ok(companyContact(c).startsWith('https://wa.me/' + c.whatsapp + '?text='));
   assert.ok(decodeURIComponent(companyContact(c)).includes(c.name));
 }
@@ -217,31 +271,72 @@ taxiCollision.taxis.push({ ...taxiCollision.taxis[0] });
 assert.throws(() => compileCity(taxiCollision), /ID de táxi inválido/);
 const route = taxiPose(0, taxis[0], cityBounds);
 assert.notDeepEqual(taxiPose(1, taxis[0], cityBounds), route);
-const length = 2 * (188 + cityBounds.frontRoad - cityBounds.backRoad - 3.5);
+const horizontalLength = 195.5,
+  verticalLength = cityBounds.frontRoad - cityBounds.backRoad + 3.5;
+const length = 2 * (horizontalLength + verticalLength);
 const returnPose = taxiPose(length / taxis[0].speed, taxis[0], cityBounds);
 assert.ok(Math.hypot(returnPose.x - route.x, returnPose.z - route.z) < 1e-6);
 for (let i = 0; i < 200; i++) {
   const pose = taxiPose(i, taxis[0], cityBounds);
   assert.ok(
-    Math.abs(pose.x) <= 94 &&
-      pose.z >= cityBounds.backRoad + 1.75 &&
-      pose.z <= cityBounds.frontRoad - 1.75,
+    Math.abs(pose.x) <= 97.75 &&
+      pose.z >= cityBounds.backRoad - 1.75 &&
+      pose.z <= cityBounds.frontRoad + 1.75,
   );
+}
+// Right-hand lanes on all four legs, including both transverse streets.
+const straightRoute = { speed: 1, routeOffset: 0 };
+const east = taxiPose(horizontalLength / 2, straightRoute, cityBounds);
+const north = taxiPose(horizontalLength + verticalLength / 2, straightRoute, cityBounds);
+const west = taxiPose(
+  horizontalLength + verticalLength + horizontalLength / 2,
+  straightRoute,
+  cityBounds,
+);
+const south = taxiPose(
+  2 * horizontalLength + verticalLength + verticalLength / 2,
+  straightRoute,
+  cityBounds,
+);
+assert.equal(east.z, cityBounds.frontRoad + 1.75);
+assert.equal(east.rotation, Math.PI / 2);
+assert.equal(north.x, 97.75);
+assert.equal(north.rotation, Math.PI);
+assert.equal(west.z, cityBounds.backRoad - 1.75);
+assert.equal(west.rotation, -Math.PI / 2);
+assert.equal(south.x, -97.75);
+assert.equal(south.rotation, 0);
+for (const x of [-48, 0, 48]) {
+  for (const side of [1, -1]) {
+    for (const distance of [10.5, 16.5]) {
+      const sign = avenueApproachSign(x, cityBounds.avenueZ, side, distance);
+      assert.equal(sign.x, x + side * 5);
+      assert.equal(sign.z, cityBounds.avenueZ + side * distance);
+      assert.equal(sign.rotation, side === 1 ? 0 : Math.PI);
+      assert.ok(Math.abs(sign.x - x) - 0.95 > 3.9, 'Entire sign face clears asphalt');
+      assert.ok(Math.abs(sign.z - cityBounds.avenueZ) > 9.4, 'Sign clears avenue sidewalk');
+    }
+  }
 }
 // Ambient lots are fully relocatable, not saleable inventory while enabled.
 assert.equal(environments.find((e) => e.model === 'plaza').lot, 'B04');
 assert.equal(environments.find((e) => e.model === 'playground').lot, 'D04');
-const relocated = structuredClone(config);
-relocated.environments.find((e) => e.model === 'playground').lot = 'C01';
-const movedPark = compileCity(relocated);
-assert.deepEqual(
-  movedPark.environments.find((e) => e.model === 'playground').position,
-  lotPosition('C01'),
+const parkCandidate = vacantPlots.find(
+  (p) => !config.advertising.billboards.some((b) => b.enabled && billboardCell(b) === p.code),
 );
-assert.equal(movedPark.vacantPlots.length, vacantPlots.length - 1);
-assert.ok(!movedPark.vacantPlots.some((p) => p.code === 'C01'));
-relocated.environments.find((e) => e.model === 'playground').enabled = false;
-assert.equal(compileCity(relocated).vacantPlots.length, vacantPlots.length);
+if (parkCandidate) {
+  const relocated = structuredClone(config);
+  relocated.environments.find((e) => e.model === 'playground').lot = parkCandidate.code;
+  const movedPark = compileCity(relocated);
+  assert.deepEqual(
+    movedPark.environments.find((e) => e.model === 'playground').position,
+    lotPosition(parkCandidate.code),
+  );
+  assert.equal(movedPark.vacantPlots.length, vacantPlots.length - 1);
+  assert.ok(!movedPark.vacantPlots.some((p) => p.code === parkCandidate.code));
+  relocated.environments.find((e) => e.model === 'playground').enabled = false;
+  assert.equal(compileCity(relocated).vacantPlots.length, vacantPlots.length);
+}
 const environmentConflict = structuredClone(config);
 environmentConflict.environments[3].lot = 'D01';
 assert.throws(() => compileCity(environmentConflict), /Ambiente não pode ocupar lote/);
@@ -249,8 +344,6 @@ environmentConflict.environments[3].lot = 'B04';
 assert.throws(() => compileCity(environmentConflict), /Dois ambientes/);
 environmentConflict.environments[3].lot = 'D05';
 assert.throws(() => compileCity(environmentConflict), /Ambiente inválido/);
-environmentConflict.environments[3].lot = 'D03';
-assert.throws(() => compileCity(environmentConflict), /praça ou parquinho/);
 environmentConflict.environments[3].lot = 'E04';
 const extraRow = compileCity(environmentConflict);
 assert.equal(extraRow.cityBounds.rowCenters.length, 5);

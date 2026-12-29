@@ -22,6 +22,7 @@ import {
   billboardPosition,
   billboardFootprint,
   taxiPose,
+  avenueApproachSign,
   lotPosition,
   type Billboard,
   type Slide,
@@ -171,6 +172,7 @@ function sign(
   bg: string,
   fg: string,
   rotation = 0,
+  balancedLines = false,
 ) {
   const cn = document.createElement('canvas');
   cn.width = 1024;
@@ -180,20 +182,33 @@ function sign(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, H);
   ctx.fillStyle = fg;
+  // Fit the actual ink bounds (including accents), not just the advance width.
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  let size = H * (sub ? 0.56 : 0.79);
-  ctx.font = '800 ' + size + 'px Arial';
-  const measure = ctx.measureText(text).width;
-  if (measure > 970) {
-    size *= 970 / measure;
-    ctx.font = '800 ' + size + 'px Arial';
-  }
-  ctx.fillText(text, 512, sub ? H * 0.38 : H * 0.51, 970);
+  ctx.textBaseline = 'alphabetic';
+  const drawLine = (label: string, weight: number, top: number, bottom: number) => {
+    let size = (bottom - top) * H * 1.25;
+    ctx.font = weight + ' ' + size + 'px Arial';
+    const bounds = ctx.measureText(label);
+    const inkWidth = Math.max(
+      bounds.width,
+      bounds.actualBoundingBoxLeft + bounds.actualBoundingBoxRight,
+    );
+    const inkHeight = bounds.actualBoundingBoxAscent + bounds.actualBoundingBoxDescent;
+    size *= Math.min(
+      1,
+      (cn.width * 0.92) / Math.max(1, inkWidth),
+      ((bottom - top) * H) / Math.max(1, inkHeight),
+    );
+    ctx.font = weight + ' ' + size + 'px Arial';
+    const fitted = ctx.measureText(label);
+    const baseline =
+      ((top + bottom) * H + fitted.actualBoundingBoxAscent - fitted.actualBoundingBoxDescent) / 2;
+    ctx.fillText(label, cn.width / 2, baseline);
+  };
+  drawLine(text, 800, sub ? 0.07 : 0.1, sub ? (balancedLines ? 0.49 : 0.59) : 0.9);
   if (sub) {
-    ctx.font = '600 ' + Math.round(H * 0.24) + 'px Arial';
     ctx.globalAlpha = 0.95;
-    ctx.fillText(sub.toUpperCase(), 512, H * 0.79, 970);
+    drawLine(sub.toUpperCase(), balancedLines ? 800 : 600, balancedLines ? 0.54 : 0.64, 0.94);
   }
   const t = new THREE.CanvasTexture(cn);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -297,16 +312,23 @@ function door(p: THREE.Object3D, x: number, z: number, w = 2.7, h = 3.0) {
   for (let d of [-0.19, 0.19]) box(p, x + d, h * 0.45, z + 0.3, 0.08, 0.45, 0.08, 0xd5dad1);
   box(p, x, 0.14, z + 0.65, w + 1, 0.23, 1.8, 0xe5dfc9);
 }
+/** Mount the panel just beyond the actual rear facade, rather than its nominal depth. */
 function backSign(
   g: THREE.Group,
   name: string,
   bg: string,
   fg: string,
   y: number,
-  d: number,
+  wallZ: number,
   w: number,
+  subtitle = '',
+  x = 0,
+  h = 1.8,
+  depth = 0.28,
+  balancedLines = false,
 ) {
-  sign(g, name, '', 0, y, -d / 2 - 0.09, w, 1.8, bg, fg, Math.PI);
+  box(g, x, y, wallZ - depth / 2, w + 0.24, h + 0.22, depth, bg);
+  sign(g, name, subtitle, x, y, wallZ - depth - 0.025, w, h, bg, fg, Math.PI, balancedLines);
 }
 function shirt(g: THREE.Object3D, x: number, y: number, z: number) {
   const s = new THREE.Shape();
@@ -407,7 +429,8 @@ function buildCompany(parent: THREE.Group, c: Company) {
   const brand = new THREE.Color(c.color);
   if (c.model === 'office') {
     box(g, 0, 5.3, -1, 22, 10.6, 12.8, 0xd9e4df);
-    box(g, -7.8, 6.3, -0.7, 6.6, 12.6, 13.4, 0x294e66);
+    // Offset the tower's rear face: it must not be coplanar with the grey wall.
+    box(g, -7.8, 6.3, -0.76, 6.6, 12.6, 13.52, 0x294e66);
     box(g, 2, 5.25, -0.2, 13.5, 10.5, 13.8, brand);
     for (let floor = 0; floor < 3; floor++) {
       const yy = 2.2 + floor * 2.87;
@@ -419,14 +442,14 @@ function buildCompany(parent: THREE.Group, c: Company) {
         const side = group(g, 9.1, 0, -4.9 + i * 3.1, Math.PI / 2);
         windows(side, 0, 2.2 + floor * 2.85, 0, 2.62, 2.12);
       }
-    box(g, 0, 10.65, -0.1, 22.6, 0.55, 14, 0xeff0de);
+    box(g, 0, 10.65, -0.3, 22.6, 0.55, 14.4, 0xeff0de);
     box(g, -7.8, 12.75, -0.7, 7.1, 0.55, 13.9, 0x284f66);
     box(g, 1.7, 11.9, 0, 1.1, 2.2, 1.3, 0x5c8898);
     roofAC(g, 4.7, 11.0, -2.5);
     roofAC(g, 7, 11, -2.5);
-    box(g, 0, 9.7, 7, 14.8, 2.3, 0.45, 0x203b54);
-    sign(g, c.name.toUpperCase(), c.subtitle, 0, 9.7, 7.24, 14.6, 2.1, '#203b54', '#ffffff');
-    backSign(g, c.name.toUpperCase(), '#203b54', '#fff', 8.8, 13, 16);
+    box(g, 0, 9.7, 7.15, 14.8, 2.3, 1.0, 0x203b54);
+    sign(g, c.name.toUpperCase(), c.subtitle, 0, 9.7, 7.675, 14.6, 2.1, '#203b54', '#ffffff');
+    backSign(g, c.name.toUpperCase(), '#203b54', '#fff', 8.8, -7.4, 12.1, '', 2);
     door(g, 1, 7.01, 3.4, 3.1);
     box(g, 1, 3.78, 8.1, 7.6, 0.3, 3.1, 0xdde5dc);
     for (let dx of [-2.5, 4.5]) cyl(g, dx, 1.95, 8.9, 0.12, 3.9, 0x879d99);
@@ -457,12 +480,13 @@ function buildCompany(parent: THREE.Group, c: Company) {
     for (let i = 0; i < 4; i++) windows(g, -7.8 + i * 5.1, 2.0, 6.04, 4.6, 3.0, true);
     door(g, 2.4, 6.11, 3, 3.2);
     box(g, 0, 3.7, 7.15, 23.2, 0.24, 2.5, 0x8c7552);
+    // The roof slab ends at y=7.465; keep the cans clear of the raised side wing.
     for (let i = 0; i < 4; i++) {
-      const can = group(g, -9.1 + i * 2.2, 7.3, -1.3);
+      const can = group(g, -5.65 + i * 2.25, 7.465, -1.3);
       paintCan(can, 0, 0, 0, colors[i], 1.0);
     }
-    roofAC(g, 8.5, 7.3, -3);
-    backSign(g, c.name.toUpperCase(), '#40392e', '#f4d373', 5.6, 13.2, 20);
+    roofAC(g, 8.5, 7.465, -3);
+    backSign(g, c.name.toUpperCase(), '#40392e', '#f4d373', 5.6, -7.45, 20);
     for (let i = 0; i < 4; i++) {
       box(g, -7.8 + i * 5.1, 0.9, 8.5, 1.3, 1.5, 1, colors[i]);
       box(g, -7.8 + i * 5.1, 1.7, 8.5, 1.45, 0.12, 1.15, 0xf1edd9);
@@ -487,7 +511,7 @@ function buildCompany(parent: THREE.Group, c: Company) {
     box(g, -7.8, 8.76, -0.5, 6.9, 0.28, 14, 0x85699a);
     shirt(g, -7.8, 10.0, 1.1);
     roofAC(g, 8, 7.75, -2.7);
-    backSign(g, c.name.toUpperCase(), '#212e39', '#f5e9df', 6.2, 13.2, 18);
+    backSign(g, c.name.toUpperCase(), '#212e39', '#f5e9df', 6.2, -7.45, 18);
     for (let i = 0; i < 3; i++) {
       box(g, -9 + i * 2, 0.65, 8.2, 1.6, 1, 1.15, shades[i]);
       box(g, -9 + i * 2, 1.25, 8.2, 1.6, 0.19, 1.15, 0xebe7d5);
@@ -523,7 +547,7 @@ function buildCompany(parent: THREE.Group, c: Company) {
     for (let i = 0; i < 9; i++) box(g, -10.2 + i * 2.55, 4.62, 6.05, 0.15, 0.5, 0.15, 0xffe5d4);
     cupcake(g, 0, 7.13, 0.15);
     roofAC(g, 7, 7.02, -3.2);
-    backSign(g, c.name.toUpperCase(), '#d69aaa', '#583d45', 5.5, 13.2, 18);
+    backSign(g, c.name.toUpperCase(), '#d69aaa', '#583d45', 5.5, -7.5, 18);
     for (let xx of [-8.8, 8.8]) {
       cyl(g, xx, 0.41, 9, 0.68, 0.7, 0xb88e82, 0.54);
       sphere(g, xx, 1.2, 9, 0.72, 0x71936c);
@@ -556,8 +580,22 @@ function buildCompany(parent: THREE.Group, c: Company) {
     for (let i = 0; i < 3; i++)
       box(g, 0, 0.27 + i * 0.12, 9.45 - i * 0.52, 8.6 - i * 0.32, 0.19, 1.2, 0xdcd6bd);
     box(g, 0, 9.2, 6.27, 10.0, 2.3, 0.36, trim);
-    sign(g, 'PREFEITURA', 'MARCELÂNDIA', 0, 9.2, 6.49, 9.75, 2.17, '#35665e', '#f8f3e6');
-    sign(g, 'PREFEITURA', 'MARCELÂNDIA', 0, 8.15, -7.76, 10.5, 2.1, '#35665e', '#f8f3e6', Math.PI);
+    sign(g, 'PREFEITURA', 'MARCELÂNDIA', 0, 9.2, 6.49, 9.75, 2.17, '#35665e', '#f8f3e6', 0, true);
+    // Above the lower roof cornice, entirely on the central rear facade.
+    backSign(
+      g,
+      'PREFEITURA',
+      '#35665e',
+      '#f8f3e6',
+      10.05,
+      -7.65,
+      9.7,
+      'MARCELÂNDIA',
+      0,
+      2.0,
+      0.28,
+      true,
+    );
     // Flag of Brazil in stylized geometry; not a reproduction of the municipal crest.
     const flag = group(g, -10.2, 0.48, 9.1);
     cyl(flag, 0, 2.85, 0, 0.06, 5.7, 0x9ca8a2, 0.075, 8);
@@ -579,8 +617,9 @@ function buildCompany(parent: THREE.Group, c: Company) {
     box(g, -3.8, 7.07, -0.4, 17.3, 0.48, 13.8, deep);
     box(g, -9.4, 4.25, 0.1, 5.45, 8.5, 13.6, blue);
     box(g, -9.4, 8.66, 0.1, 5.8, 0.32, 14, deep);
-    box(g, -3.8, 5.56, 6.34, 16.9, 2.22, 0.45, deep);
-    sign(g, 'ÁGUAS DE', 'MARCELÂNDIA', -3.8, 5.56, 6.59, 16.6, 2.06, '#30617d', '#f5fafa');
+    // A thick fascia bridges the two facade depths; the lettering sits beyond both.
+    box(g, -3.8, 5.56, 6.69, 16.9, 2.22, 1.0, deep);
+    sign(g, 'ÁGUAS DE', 'MARCELÂNDIA', -3.8, 5.56, 7.22, 16.6, 2.06, '#30617d', '#f5fafa', 0, true);
     for (const xx of [-9.6, -5.5, 0.5]) windows(g, xx, 2.25, 6.25, 3.05, 3.2);
     door(g, -2.12, 6.4, 2.75, 3.12);
     box(g, -3.8, 3.9, 7.52, 17.2, 0.24, 2.35, blue);
@@ -588,7 +627,20 @@ function buildCompany(parent: THREE.Group, c: Company) {
       const side = group(g, -12.18, 0, -4.5 + i * 4, -Math.PI / 2);
       windows(side, 0, 2.55, 0.12, 2.8, 2.8);
     }
-    sign(g, 'ÁGUAS DE', 'MARCELÂNDIA', -3.8, 5.25, -7.06, 16, 2.05, '#30617d', '#f5fafa', Math.PI);
+    backSign(
+      g,
+      'ÁGUAS DE',
+      '#30617d',
+      '#f5fafa',
+      5.25,
+      -6.68,
+      16,
+      'MARCELÂNDIA',
+      -3.8,
+      2.05,
+      0.58,
+      true,
+    );
     // Compact water tower mounted on four braced legs; all inside the D02 site.
     const tower = group(g, 8.65, 0.4, -2.75);
     for (const xx of [-2.05, 2.05])
@@ -624,6 +676,92 @@ function buildCompany(parent: THREE.Group, c: Company) {
       cyl(g, xx, 1.91, 7.45, 0.63, 0.11, metal, 0.63, 16);
       box(g, xx, 0.18, 7.45, 1.6, 0.35, 1.6, deep);
     }
+  } else if (c.model === 'hospital') {
+    // Stylized civic hospital; a recognizable exterior rather than a replica of the real facade.
+    const wall = 0xe8ece3,
+      accent = 0x35887f,
+      deep = 0x215850,
+      roof = 0xb6c5bf;
+    // Shallow wings and taller entrance hall; rear faces are deliberately staggered.
+    box(g, 0, 3.25, -0.7, 24, 6.5, 12.4, wall);
+    box(g, 0, 6.58, -0.7, 24.7, 0.34, 13, roof);
+    box(g, 0, 5.03, -0.15, 14.4, 10.06, 13.7, 0xf0f1e9);
+    box(g, 0, 10.17, -0.15, 15, 0.28, 14.3, deep);
+    for (const side of [-1, 1]) {
+      box(g, side * 9.65, 5.9, 5.58, 4.9, 0.45, 0.24, accent);
+      for (const y of [2.1, 4.55]) windows(g, side * 9.6, y, 5.61, 3.65, 1.75);
+      for (let zi = 0; zi < 3; zi++) {
+        const wing = group(g, side * 12.05, 0, -4.4 + zi * 4, (side * Math.PI) / 2);
+        for (const y of [2.1, 4.55]) windows(wing, 0, y, 0.1, 2.85, 1.75);
+      }
+      // A pair of facade pilasters and side lights frame the central entry without piercing the sign.
+      box(g, side * 6.45, 3.3, 6.79, 0.46, 6, 0.24, accent);
+      box(g, side * 5.7, 4.8, 6.82, 0.22, 1.3, 0.13, whiteLight, false);
+      roofAC(g, side * 9.35, 6.75, -3.2);
+    }
+    box(g, 0, 8.45, 6.93, 13.75, 2.76, 0.48, deep);
+    sign(
+      g,
+      'HOSPITAL',
+      'MUNICIPAL MARIA ZÉLIA',
+      0,
+      8.45,
+      7.2,
+      13.45,
+      2.52,
+      '#215850',
+      '#ffffff',
+      0,
+      true,
+    );
+    backSign(
+      g,
+      'HOSPITAL',
+      '#215850',
+      '#ffffff',
+      8.45,
+      -7.0,
+      13.45,
+      'MUNICIPAL MARIA ZÉLIA',
+      0,
+      2.52,
+      0.32,
+      true,
+    );
+    // A generic teal medical symbol is used instead of the protected Red Cross emblem.
+    box(g, 0, 5.73, 6.83, 2.22, 0.64, 0.18, accent);
+    box(g, 0, 5.73, 6.835, 0.64, 2.22, 0.19, accent);
+    door(g, 0, 6.84, 4.3, 3.4);
+    for (const side of [-1, 1]) windows(g, side * 4.3, 2.14, 6.82, 2.25, 2.35);
+    box(g, 0, 4.05, 8.2, 10.9, 0.36, 3.35, deep);
+    box(g, 0, 4.28, 8.2, 11.2, 0.12, 3.55, accent);
+    for (const x of [-4.9, 4.9]) {
+      box(g, x, 2.12, 9.23, 0.26, 3.8, 0.26, 0xb4c4bd);
+      box(g, x, 0.57, 9.23, 0.5, 0.2, 0.5, roof);
+      box(g, x, 3.83, 9.23, 0.45, 0.12, 0.5, whiteLight, false);
+    }
+    box(g, 0, 0.51, 8.6, 8.65, 0.24, 3.5, 0xe5e4d9);
+    roofAC(g, 4.4, 10.31, -3.3);
+    roofAC(g, 1.9, 10.31, -3.3);
+    // Stationary, unbranded ambulance in the service forecourt.
+    const van = group(g, 10.15, 0.45, 8.55, Math.PI / 2);
+    box(van, 0, 0.65, 0, 1.75, 0.98, 3.9, 0xf6f6ef);
+    box(van, 0, 1.37, -0.58, 1.75, 1.14, 2.5, 0xf6f6ef);
+    box(van, 0, 1.31, 1.04, 1.67, 0.68, 0.68, glass);
+    box(van, 0, 1.78, 1.24, 0.88, 0.16, 0.3, 0x4495c9);
+    for (const side of [-1, 1]) {
+      box(van, side * 0.89, 1.02, -0.43, 0.04, 0.21, 2.75, accent);
+      box(van, side * 0.9, 1.52, -0.65, 0.05, 0.19, 0.65, accent);
+      box(van, side * 0.905, 1.52, -0.65, 0.05, 0.65, 0.19, accent);
+      for (const z of [-1.2, 1.2]) {
+        cyl(van, side * 0.92, 0.37, z, 0.37, 0.24, 0x344248, 0.37, 12).rotation.z = Math.PI / 2;
+      }
+    }
+    box(van, 0, 0.61, 1.98, 1.6, 0.16, 0.1, 0xb5c0bd);
+    for (const x of [-0.57, 0.57]) {
+      box(van, x, 0.84, 1.98, 0.37, 0.19, 0.07, whiteLight, false);
+      box(van, x, 0.84, -1.98, 0.24, 0.2, 0.07, redLight, false);
+    }
   } else {
     const accent = c.color,
       light = new THREE.Color(accent).lerp(new THREE.Color(0xffffff), 0.77),
@@ -641,7 +779,7 @@ function buildCompany(parent: THREE.Group, c: Company) {
         windows(side, 0, 2.9, 0.1, 3.25, 3.6);
       }
     roofAC(g, 6.8, 7.8, -3);
-    backSign(g, c.name.toUpperCase(), '#273f36', '#fff', 5.5, 13.4, 19);
+    backSign(g, c.name.toUpperCase(), '#273f36', '#fff', 5.5, -7.6, 19);
   }
   // decorative landscape and small accessible parking pads
   for (let xx of [-15, 15]) {
@@ -1208,6 +1346,33 @@ function airplane(p: THREE.Object3D, changed: () => void) {
     visible: () => g.visible,
   };
 }
+function buildAvenueSign(root: THREE.Object3D, roadLength: number, avenue: number) {
+  // Street-name monument on the grass, just outside the west endpoint of the avenue.
+  const avenueSign = group(root, -roadLength / 2 - 2.2, 0.24, avenue, Math.PI / 2);
+  for (const x of [-5.5, 5.5]) {
+    box(avenueSign, x, 0.17, 0, 1.1, 0.34, 1.1, 0xd8d7c0);
+    box(avenueSign, x, 1.72, 0, 0.28, 2.8, 0.32, 0x476354);
+  }
+  box(avenueSign, 0, 4.02, 0, 15.0, 3.7, 0.32, 0xe1e8d4);
+  box(avenueSign, 0, 4.02, 0, 14.6, 3.32, 0.38, 0x183e31);
+  for (const side of [1, -1]) {
+    sign(
+      avenueSign,
+      'AVENIDA',
+      'JOSÉ BIANCHINI',
+      0,
+      4.02,
+      side * 0.215,
+      14.35,
+      3.08,
+      '#183e31',
+      '#ffffff',
+      side === 1 ? 0 : Math.PI,
+      true,
+    );
+  }
+  return avenueSign;
+}
 function trafficSign(
   p: THREE.Object3D,
   x: number,
@@ -1215,7 +1380,7 @@ function trafficSign(
   type: 'stop' | 'speed' | 'pedestrian',
   rotation = 0,
 ) {
-  const g = group(p, x, 0.42, z, rotation);
+  const g = group(p, x, 0.395, z, rotation);
   cyl(g, 0, 1.45, 0, 0.075, 2.9, 0x526866, 0.1, 8);
   const cn = document.createElement('canvas');
   cn.width = cn.height = 192;
@@ -1496,7 +1661,11 @@ export function mountCity(
     tree(root, x, frontRoad + 10, 0.9);
   }
   for (const x of [-107, 107])
-    for (let z = backRoad + 6; z < frontRoad; z += 19) tree(root, x, z, 0.92);
+    for (let z = backRoad + 6; z < frontRoad; z += 19) {
+      // Keep the entrance monument visible and clear of tree canopies.
+      if (x < 0 && Math.abs(z - avenue) < 10.5) continue;
+      tree(root, x, z, 0.92);
+    }
   for (const x of [-58, -10, 10, 58])
     for (const z of [backRoad + 8, frontRoad - 8]) bench(root, x, z, z > avenue ? Math.PI : 0);
   const boards = config.advertising.billboards
@@ -1511,47 +1680,32 @@ export function mountCity(
         dirty = true;
       })
     : null;
-  // Avenue name is on the sidewalk, well away from the intersection and driving lanes.
-  const avenueSign = group(root, -72, 0.42, avenue + 8.65);
-  box(avenueSign, 0, 1.6, 0, 0.14, 3.2, 0.17, 0x476354);
-  box(avenueSign, 0, 3.1, 0, 8.6, 1.25, 0.22, 0x3d6250);
-  sign(
-    avenueSign,
-    'AVENIDA PRINCIPAL',
-    'LOTES PREMIUM',
-    0,
-    3.1,
-    0.12,
-    8.4,
-    1.12,
-    '#3d6250',
-    '#f2e3b6',
-  );
-  sign(
-    avenueSign,
-    'AVENIDA PRINCIPAL',
-    'LOTES PREMIUM',
-    0,
-    3.1,
-    -0.12,
-    8.4,
-    1.12,
-    '#3d6250',
-    '#f2e3b6',
-    Math.PI,
-  );
+  buildAvenueSign(root, roadLength, avenue);
+  // Right-hand traffic: signs are on the right shoulder of the incoming lane,
+  // facing drivers on the transverse streets before they enter the avenue.
+  const approach = (
+    x: number,
+    side: 1 | -1,
+    type: 'stop' | 'speed' | 'pedestrian',
+    distance: number,
+  ) => {
+    const place = avenueApproachSign(x, avenue, side, distance);
+    trafficSign(root, place.x, place.z, type, place.rotation);
+  };
   for (const x of [-48, 0, 48]) {
-    trafficSign(root, x - 6.6, avenue + 8.65, 'stop', Math.PI / 2);
-    trafficSign(root, x + 6.6, avenue - 8.65, 'stop', -Math.PI / 2);
+    for (const side of [1, -1] as const) {
+      approach(x, side, 'stop', 10.5);
+      line(root, x + side * 1.95, 0.46, avenue + side * 10.5, 3.5, 0.035, 0.24, 0xf6efd8);
+    }
   }
-  trafficSign(root, -34, avenue + 8.65, 'speed', 0);
-  trafficSign(root, 33, avenue - 8.65, 'speed', Math.PI);
-  trafficSign(root, 62, avenue + 8.65, 'pedestrian', 0);
-  trafficSign(root, 62, avenue - 8.65, 'pedestrian', Math.PI);
+  approach(-48, 1, 'speed', 16.5);
+  approach(48, -1, 'speed', 16.5);
+  approach(0, 1, 'pedestrian', 16.5);
+  approach(0, -1, 'pedestrian', 16.5);
   const roadCars = [
     { g: car(root, 0xf8c978), direction: 1, lane: avenue + 4.5, offset: 0 },
     { g: car(root, 0xf2eee0), direction: -1, lane: avenue - 4.5, offset: 63 },
-    { g: car(root, 0x719f92), direction: -1, lane: frontRoad + 1.75, offset: 128 },
+    { g: car(root, 0x719f92), direction: -1, lane: frontRoad - 1.75, offset: 128 },
   ];
   const taxiGroups = new Map(taxis.map((t) => [t.id, taxiCar(root, t)]));
   const outline = new THREE.Mesh(

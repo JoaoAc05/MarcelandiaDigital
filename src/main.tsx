@@ -33,6 +33,7 @@ import {
   Info,
   Plane,
   Droplets,
+  Hospital,
   CarTaxiFront,
 } from 'lucide-react';
 import {
@@ -69,11 +70,17 @@ const icons: Record<string, typeof Landmark> = {
 };
 const iconFor = (s: string) => icons[s] || Building2;
 const establishmentIcon = (c: Company) =>
-  c.model === 'waterworks' ? Droplets : c.model === 'cityhall' ? Landmark : iconFor(c.sector);
-const orderedSectors = [
-  ...sectors.filter((s) => s.id === 'utilidade-publica'),
-  ...sectors.filter((s) => s.id !== 'utilidade-publica'),
-].filter((s) => companies.some((c) => c.sector === s.id));
+  c.model === 'hospital'
+    ? Hospital
+    : c.model === 'waterworks'
+      ? Droplets
+      : c.model === 'cityhall'
+        ? Landmark
+        : iconFor(c.sector);
+// The dedicated public-services directory is not duplicated in the commercial filters.
+const orderedSectors = sectors.filter(
+  (s) => s.id !== 'utilidade-publica' && commercialCompanies.some((c) => c.sector === s.id),
+);
 const taxiSector = { id: 'taxis', name: 'Táxis', color: '#e3ba59' };
 const directorySectors = [...orderedSectors, ...(taxis.length ? [taxiSector] : [])];
 const diagnosticMode = new URLSearchParams(window.location.search).has('diagnostico');
@@ -108,7 +115,8 @@ function App() {
     [flying, setFlying] = useState(false),
     [mobileMenu, setMobileMenu] = useState(false),
     [showLots, setShowLots] = useState(false),
-    [publicOpen, setPublicOpen] = useState(false);
+    [publicOpen, setPublicOpen] = useState(false),
+    [sectorsOpen, setSectorsOpen] = useState(false);
   const stage = useRef<HTMLDivElement>(null),
     api = useRef<CityAPI | null>(null),
     labels = useRef<Record<string, HTMLButtonElement | null>>({}),
@@ -122,13 +130,13 @@ function App() {
     selectedId: null as string | null,
   });
   const startTime = useRef(performance.now());
-  const filtered = companies.filter(
-    (c) =>
-      (sector === 'all' || c.sector === sector) &&
-      normalize(c.name + ' ' + c.subtitle).includes(normalize(query)),
-  );
-  const filteredCommercial = filtered.filter((c) => !isPublicService(c)),
-    filteredPublic = filtered.filter(isPublicService);
+  const matchesQuery = (c: Company) =>
+    normalize(c.name + ' ' + c.subtitle).includes(normalize(query));
+  const filteredCommercial = commercialCompanies.filter(
+      (c) => (sector === 'all' || c.sector === sector) && matchesQuery(c),
+    ),
+    filteredPublic = publicServices.filter(matchesQuery),
+    filtered = [...filteredCommercial, ...filteredPublic];
   const filteredTaxis = taxis.filter(
     (t) =>
       (sector === 'all' || sector === 'taxis') &&
@@ -414,7 +422,6 @@ function App() {
     track('airplane_request', { request_result: result });
   }
   function selectSector(s: Sector | 'all') {
-    setPublicOpen(s === 'utilidade-publica');
     track('sector_filter', { sector_id: s });
     setSector(s);
     setTour(false);
@@ -540,7 +547,7 @@ function App() {
                 <button
                   onClick={() => {
                     setQuery('');
-                    setPublicOpen(sector === 'utilidade-publica');
+                    setPublicOpen(false);
                   }}
                   aria-label="Limpar busca"
                 >
@@ -548,7 +555,7 @@ function App() {
                 </button>
               )}
             </label>
-            {(sector === 'all' || sector === 'utilidade-publica') && publicServices.length > 0 && (
+            {publicServices.length > 0 && (
               <section
                 className={'directory public-directory ' + (publicOpen ? 'public-open' : '')}
               >
@@ -572,36 +579,53 @@ function App() {
                 </div>
               </section>
             )}
-            <section className="filters">
-              <h2>Setores</h2>
+            <section className={'filters sector-directory ' + (sectorsOpen ? 'sectors-open' : '')}>
               <button
-                className={'filter ' + (sector === 'all' ? 'filter-active' : '')}
-                onClick={() => selectSector('all')}
+                className="sector-toggle"
+                type="button"
+                aria-expanded={sectorsOpen}
+                aria-controls="commercial-sector-list"
+                onClick={() => setSectorsOpen((v) => !v)}
               >
                 <Grid2X2 size={17} />
-                <span>Todos os setores</span>
-                <b>{companies.length + taxis.length}</b>
+                <strong>Setores</strong>
+                <span className="sector-current">
+                  {sector === 'all' ? 'Todos' : directorySectors.find((s) => s.id === sector)?.name}
+                </span>
+                <ChevronRight className="sector-chevron" size={16} />
               </button>
-              {directorySectors.map((s) => {
-                const I = iconFor(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    className={'filter ' + (sector === s.id ? 'filter-active' : '')}
-                    onClick={() => selectSector(s.id)}
-                  >
-                    <I size={17} style={{ color: s.color }} />
-                    <span>{s.name}</span>
-                    <b>
-                      {s.id === 'taxis'
-                        ? taxis.length
-                        : companies.filter((c) => c.sector === s.id).length}
-                    </b>
-                  </button>
-                );
-              })}
+              <div id="commercial-sector-list" className="sector-list" hidden={!sectorsOpen}>
+                <button
+                  className={'filter ' + (sector === 'all' ? 'filter-active' : '')}
+                  onClick={() => selectSector('all')}
+                  aria-pressed={sector === 'all'}
+                >
+                  <Grid2X2 size={17} />
+                  <span>Todos os setores</span>
+                  <b>{commercialCompanies.length + taxis.length}</b>
+                </button>
+                {directorySectors.map((s) => {
+                  const I = iconFor(s.id);
+                  return (
+                    <button
+                      key={s.id}
+                      className={'filter ' + (sector === s.id ? 'filter-active' : '')}
+                      onClick={() => selectSector(s.id)}
+                      aria-pressed={sector === s.id}
+                    >
+                      <I size={17} style={{ color: s.color }} />
+                      <span>{s.name}</span>
+                      <b>
+                        {s.id === 'taxis'
+                          ? taxis.length
+                          : commercialCompanies.filter((c) => c.sector === s.id).length}
+                      </b>
+                    </button>
+                  );
+                })}
+              </div>
             </section>
-            {sector !== 'utilidade-publica' && sector !== 'taxis' && (
+            {sector !== 'taxis' && (
               <section className="directory">
                 <div className="section-heading">
                   <h2>Empresas locais</h2>
@@ -774,8 +798,8 @@ function App() {
                 <h2>Marcelândia Digital</h2>
                 <div className="map-status">
                   <span>{commercialCompanies.length} empresas</span>
-                  <span className="sep" />
-                  <span>{publicServices.length} serviços</span>
+                  {/* <span className="sep" />
+                  <span>{publicServices.length} serviços</span> */}
                   {taxis.length > 0 && (
                     <>
                       <span className="sep" />
@@ -836,6 +860,7 @@ function App() {
                 key={s.id}
                 onClick={() => selectSector(s.id)}
                 className={sector === s.id ? 'active' : ''}
+                aria-pressed={sector === s.id}
               >
                 {s.name}
               </button>
@@ -871,7 +896,7 @@ function App() {
                 aria-label={c.name}
                 className={
                   'building-label ' +
-                  (isPublicService(c) ? 'public-label ' : '') +
+                  (isPublicService(c) ? 'public-label ' : 'company-label ') +
                   (filtered.some((f) => f.id === c.id) ? '' : 'dimmed') +
                   (selected?.id === c.id ? ' selected' : '')
                 }
@@ -1013,10 +1038,6 @@ function App() {
               <i />
               <MousePointer2 size={14} />
               <span>Clique para explorar</span>
-            </div>
-            <div className="mini-caption">
-              <Info size={14} />
-              <span>Versão 0.9</span>
             </div>
           </div>
           {selectedPlot && <LotOffer key={selectedPlot.id} plot={selectedPlot} onClose={reset} />}

@@ -60,8 +60,8 @@ export function lotQuoteMessage(
     'Edifício: ' + rates.buildings[building].name,
     'Implantação: ' + priceBRL(quote.setup),
     'Minha empresa já tem um site próprio? ' + (website === 'yes' ? 'Sim' : 'Não'),
-    ...(website === 'no' ? ['Gostaria de conhecer as opções de desenvolvimento de site.'] : []),
-    'Valor inicial do lote (com implantação): ' + priceBRL(quote.total),
+    '',
+    'Valor do primeiro mês (com implantação): ' + priceBRL(quote.total),
     ...(quote.waiverAvailable
       ? [
           'Promoção: implantação grátis se contratar uma página de apresentação junto ao lote. Desenvolvimento sob orçamento.',

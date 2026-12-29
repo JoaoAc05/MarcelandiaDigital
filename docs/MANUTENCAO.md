@@ -52,6 +52,27 @@ JavaScript/TypeScript, ponto e vírgula e quebra de linha LF.
 - Cada táxi pode ter `subtitle` e `description`, além dos contatos e atributos
   já existentes.
 
+## Outdoors: posicionamento no lote
+
+Cada outdoor possui linha e coluna, além de dois deslocamentos em relação ao
+centro da quadra. Os eixos permanecem fixos no mapa, independentemente de
+`rotationDeg`.
+
+- `offsetX`: esquerda (negativo) ou direita (positivo); omitido equivale a 0.
+- `offsetZ`: fundos (negativo) ou frente (positivo).
+- `rotationDeg`: orientação em graus; 90° deixa a largura do outdoor ao longo
+  do eixo Z.
+
+Exemplo: o `outdoor-02` fica no lado esquerdo de C01 com `row: "C"`,
+`column: "1"`, `offsetX: -14.8`, `offsetZ: 0` e `rotationDeg: 90`.
+Os limites consideram toda a estrutura após sua rotação, para que não invada
+ruas ou outros lotes. O outdoor em lote comercial disponível não reserva esse
+lote; antes de ocupá-lo com um edifício, reposicione o outdoor se a validação
+detectar conflito. Serviços públicos não recebem outdoors.
+
+O comando `npm run manage` permite ajustar ambos os deslocamentos, e
+`npm run manage -- list` mostra as respectivas posições.
+
 ## Publicação
 
 O workflow existente em `.github/workflows/` executa os testes, validação de

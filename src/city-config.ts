@@ -5,13 +5,15 @@ export type Model =
   | 'confectionery'
   | 'store'
   | 'cityhall'
-  | 'waterworks';
+  | 'waterworks'
+  | 'hospital';
 export type Slide = { companyId: string } | { text: string; subtitle?: string; color?: string };
 export type Billboard = {
   id: string;
   enabled: boolean;
   row: string;
   column?: string | number;
+  offsetX?: number;
   offsetZ: number;
   intervalSeconds: number;
   rotationDeg: number;
@@ -77,6 +79,7 @@ export const models: Record<Model, number> = {
   store: 12,
   cityhall: 16.2,
   waterworks: 16.9,
+  hospital: 13.2,
 };
 export const isPublicService = (c: CompanyInput) => c.kind === 'public-service';
 export const isCommercial = (c: CompanyInput) => !isPublicService(c);
@@ -110,9 +113,13 @@ export function billboardCell(b: Pick<Billboard, 'row' | 'column'>) {
   return b.row + String(billboardColumn(b)).padStart(2, '0');
 }
 export function billboardPosition(
-  b: Pick<Billboard, 'row' | 'column' | 'offsetZ'>,
+  b: Pick<Billboard, 'row' | 'column' | 'offsetX' | 'offsetZ'>,
 ): [number, number] {
-  return [districtXs[billboardColumn(b) - 1], rowZ(b.row.charCodeAt(0) - 65) + b.offsetZ];
+  // Offsets are map axes; their direction never changes when the board rotates.
+  return [
+    districtXs[billboardColumn(b) - 1] + (b.offsetX ?? 0),
+    rowZ(b.row.charCodeAt(0) - 65) + b.offsetZ,
+  ];
 }
 export function billboardFootprint(b: Pick<Billboard, 'rotationDeg'>) {
   const a = (b.rotationDeg * Math.PI) / 180;
@@ -349,25 +356,31 @@ export function validateConfig(value: unknown): asserts value is CityConfig {
         b.column === undefined ||
         (typeof b.column === 'string' && /^[1-4]$/.test(b.column)) ||
         (typeof b.column === 'number' && Number.isInteger(b.column) && number(b.column, 1, 4));
+      const validOffsetX = b.offsetX === undefined || number(b.offsetX, -16.5, 16.5);
       check(
         typeof b.enabled === 'boolean' &&
           validRow &&
           validColumn &&
+          validOffsetX &&
           number(b.offsetZ, -10.5, 10.5) &&
           number(b.rotationDeg, -360, 360) &&
           number(b.intervalSeconds, 1, 300),
-        'Outdoor inválido: ' + b.id + ' (linha existente, coluna 1–4 e offsetZ entre -10.5 e 10.5)',
+        'Outdoor inválido: ' +
+          b.id +
+          ' (linha existente, coluna 1–4, offsetX entre -16.5 e 16.5 e offsetZ entre -10.5 e 10.5)',
       );
       if (
         validRow &&
         validColumn &&
+        validOffsetX &&
         number(b.rotationDeg, -360, 360) &&
         number(b.offsetZ, -10.5, 10.5)
       ) {
         const cell = billboardCell(b),
           foot = billboardFootprint(b);
         check(
-          Math.abs(b.offsetZ) + foot.halfZ <= 11.5 && foot.halfX <= 16.5,
+          Math.abs(b.offsetZ) + foot.halfZ <= 11.5 + 1e-8 &&
+            Math.abs(b.offsetX ?? 0) + foot.halfX <= 16.5 + 1e-8,
           'Outdoor ultrapassa os limites da quadra: ' + b.id,
         );
         if (b.enabled) {
@@ -489,6 +502,19 @@ export function compileCity(value: unknown) {
     cityBounds,
   };
 }
+/** Approach sign on the right-hand shoulder of a street entering the avenue. */
+export function avenueApproachSign(
+  streetX: number,
+  avenueZ: number,
+  side: 1 | -1,
+  distance: number,
+) {
+  return {
+    x: streetX + side * 5,
+    z: avenueZ + side * distance,
+    rotation: side === 1 ? 0 : Math.PI,
+  };
+}
 /** Continuous rectangular route on the outer road, independent of city depth.
  * offset is the starting fraction of the full lap; speed is world units/second. */
 export function taxiPose(
@@ -496,10 +522,12 @@ export function taxiPose(
   taxi: Pick<Taxi, 'speed' | 'routeOffset'>,
   bounds: { frontRoad: number; backRoad: number },
 ) {
-  const left = -94,
-    right = 94,
-    front = bounds.frontRoad - 1.75,
-    back = bounds.backRoad + 1.75,
+  // The front leg heads east, then north, west and south, always in the right lane.
+  const laneOffset = 1.75,
+    left = -96 - laneOffset,
+    right = 96 + laneOffset,
+    front = bounds.frontRoad + laneOffset,
+    back = bounds.backRoad - laneOffset,
     w = right - left,
     d = front - back,
     total = 2 * (w + d);
