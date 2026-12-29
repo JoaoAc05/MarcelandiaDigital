@@ -63,6 +63,9 @@ export function placeMapMarker(
       const rect = markerRect(x, y, width, height);
       if (obstacles.some((b) => overlaps(rect, b, 6)) || occupied.some((b) => overlaps(rect, b, 4)))
         continue;
+      // The first candidate is the nearest position inside the viewport.
+      // Avoid evaluating dozens of alternatives when no collision exists.
+      if (dx === 0 && dy === 0) return { x, y, rect };
       const cost =
         Math.abs(x - anchor.x) * 0.95 + Math.abs(y - anchor.y) * 1.25 + (dy > 0 ? 17 : 0);
       if (!best || cost < best.cost) best = { x, y, rect, cost };

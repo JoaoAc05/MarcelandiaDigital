@@ -34,6 +34,7 @@ import {
   Droplets,
   Hospital,
   CarTaxiFront,
+  Share2,
 } from 'lucide-react';
 import {
   companies,
@@ -54,7 +55,8 @@ import {
 } from './data';
 import { isPublicService } from './city-config';
 import type { CityAPI, CityDiagnostics } from './city';
-import { track, initAnalytics } from './analytics';
+import { track, initAnalytics, getConsent } from './analytics';
+import { entityPath, entityUrl, sharedEntity } from './seo-policy';
 import { Privacy } from './privacy';
 import { LotOffer } from './lot-offer';
 import {
@@ -91,6 +93,9 @@ const orderedSectors = sectors.filter(
 const taxiSector = { id: 'taxis', name: 'Táxis', color: '#e3ba59' };
 const directorySectors = [...orderedSectors, ...(taxis.length ? [taxiSector] : [])];
 const diagnosticMode = new URLSearchParams(window.location.search).has('diagnostico');
+const initialEntity = sharedEntity(new URL(window.location.href), companies);
+const initialEntrySource = 'shared_link';
+const mobileQuery = '(max-width: 760px)';
 initAnalytics();
 const normalize = (s: string) =>
   s
@@ -101,7 +106,7 @@ function App() {
   const [sector, setSector] = useState<Sector | 'all'>('all'),
     [query, setQuery] = useState(''),
     [night, setNight] = useState(() => isNightAt(new Date())),
-    [selected, setSelected] = useState<Company | null>(null),
+    [selected, setSelected] = useState<Company | null>(initialEntity),
     [selectedPlot, setSelectedPlot] = useState<Plot | null>(null),
     [selectedTaxi, setSelectedTaxi] = useState<Taxi | null>(null),
     [closed, setClosed] = useState(false),
@@ -124,7 +129,77 @@ function App() {
     [showLots, setShowLots] = useState(false),
     [publicOpen, setPublicOpen] = useState(false),
     [sectorsOpen, setSectorsOpen] = useState(false),
-    [controlsVisible, setControlsVisible] = useState(true);
+    [controlsVisible, setControlsVisible] = useState(true),
+    [isMobileViewport, setIsMobileViewport] = useState(() => matchMedia(mobileQuery).matches),
+    [shareStatus, setShareStatus] = useState('');
+  const sharedEntryTracked = useRef(false);
+  const sidebarMenuButton = useRef<HTMLButtonElement>(null);
+  const catalogCloseButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = matchMedia(mobileQuery);
+    const onChange = () => setIsMobileViewport(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  useEffect(() => {
+    if (mobileMenu && isMobileViewport) catalogCloseButton.current?.focus();
+  }, [mobileMenu, isMobileViewport]);
+  useEffect(() => setShareStatus(''), [selected?.id]);
+  const catalogHidden = isMobileViewport ? !mobileMenu : closed;
+  function measureSharedEntry() {
+    if (
+      !initialEntity ||
+      selected?.id !== initialEntity.id ||
+      sharedEntryTracked.current ||
+      getConsent() !== 'granted'
+    )
+      return;
+    sharedEntryTracked.current = true;
+    if (isPublicService(initialEntity))
+      track('public_service_view', {
+        service_id: initialEntity.id,
+        selection_source: initialEntrySource,
+      });
+    else
+      track('company_view', {
+        company_id: initialEntity.id,
+        sector_id: initialEntity.sector,
+        selection_source: initialEntrySource,
+      });
+  }
+  useEffect(() => {
+    if (initialEntity && !isPublicService(initialEntity))
+      setVisited((v) => (v.includes(initialEntity.id) ? v : [...v, initialEntity.id]));
+    measureSharedEntry();
+  }, []);
+  function catalogHref(company: Company) {
+    return import.meta.env.DEV
+      ? './?empresa=' + encodeURIComponent(company.id)
+      : entityPath(company);
+  }
+  async function shareEntity(company: Company) {
+    const url = entityUrl(company);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: company.name + ' | Marcelândia Digital',
+          text: 'Conheça ' + company.name + ' na cidade virtual de Marcelândia.',
+          url,
+        });
+        setShareStatus('Link compartilhado.');
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus('Link copiado!');
+    } catch {
+      // A selectable URL keeps sharing possible when clipboard access is blocked.
+      setShareStatus(url);
+    }
+  }
   const stage = useRef<HTMLDivElement>(null),
     mapStage = useRef<HTMLElement>(null),
     navigation = useRef<HTMLDivElement>(null),
@@ -368,10 +443,14 @@ function App() {
             setFallback(true);
           }
         });
-    const task = window.setTimeout(launch, 0);
+    let task: number | undefined;
+    const frame = window.requestAnimationFrame(() => {
+      task = window.setTimeout(launch, 0);
+    });
     return () => {
       cancelled = true;
-      clearTimeout(task);
+      window.cancelAnimationFrame(frame);
+      if (task !== undefined) window.clearTimeout(task);
       if (interval !== undefined) clearInterval(interval);
       api.current?.dispose();
       api.current = null;
@@ -451,6 +530,14 @@ function App() {
     return () => clearInterval(t);
   }, [tour]);
   function reset() {
+    if (sharedEntity(new URL(window.location.href), companies)) {
+      const root = new URL('./', document.baseURI);
+      const current = new URL(window.location.href);
+      for (const [key, value] of current.searchParams)
+        if (key.startsWith('utm_')) root.searchParams.set(key, value);
+      window.history.replaceState(null, '', root);
+      document.title = 'Marcelândia Digital | Empresas e serviços de Marcelândia, MT';
+    }
     setTour(false);
     setSelected(null);
     setSelectedPlot(null);
@@ -515,10 +602,20 @@ function App() {
   const companyRow = (c: Company) => {
     const Icon = establishmentIcon(c);
     return (
-      <button
+      <a
         key={c.id}
+        href={catalogHref(c)}
         className={'company-row ' + (selected?.id === c.id ? 'company-active' : '')}
-        onClick={() => {
+        onClick={(event) => {
+          if (
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          )
+            return;
+          event.preventDefault();
           setTour(false);
           pick(c.id, 'catalog');
         }}
@@ -535,13 +632,18 @@ function App() {
         ) : (
           <ChevronRight size={16} className="muted" />
         )}
-      </button>
+      </a>
     );
   };
   return (
     <div className={'app ' + (night ? 'night' : '') + (closed ? ' sidebar-closed' : '')}>
       <div className="workspace">
-        <aside className={'sidebar ' + (mobileMenu ? 'mobile-open' : '')}>
+        <aside
+          id="city-catalog"
+          aria-label="Catálogo local"
+          inert={catalogHidden}
+          className={'sidebar ' + (mobileMenu ? 'mobile-open' : '')}
+        >
           <div className="sidebar-inner">
             <a className="brand sidebar-brand" href="./" aria-label="Marcelândia Digital, início">
               <img
@@ -561,7 +663,7 @@ function App() {
             <div className="side-heading">
               <div>
                 <p className="kicker">EXPLORE A CIDADE</p>
-                <h1>Catálogo local</h1>
+                <h2>Catálogo local</h2>
               </div>
               <button
                 className="icon-btn side-close"
@@ -575,8 +677,12 @@ function App() {
               </button>
               <button
                 className="icon-btn mobile-close"
+                ref={catalogCloseButton}
                 aria-label="Fechar catálogo"
-                onClick={() => setMobileMenu(false)}
+                onClick={() => {
+                  setMobileMenu(false);
+                  sidebarMenuButton.current?.focus();
+                }}
               >
                 <X size={19} />
               </button>
@@ -879,6 +985,8 @@ function App() {
               )}
               <button
                 className="mobile-menu icon-btn scene-menu"
+                ref={sidebarMenuButton}
+                aria-controls="city-catalog"
                 aria-label="Abrir catálogo"
                 aria-expanded={mobileMenu}
                 onClick={() => setMobileMenu(!mobileMenu)}
@@ -889,7 +997,7 @@ function App() {
                 <p>
                   <MapPin size={12} /> MARCELÂNDIA, MT
                 </p>
-                <h2>Marcelândia Digital</h2>
+                <h1>Marcelândia Digital</h1>
                 <div className="map-status">
                   <span>{commercialCompanies.length} empresas</span>
                   {/* <span className="sep" />
@@ -908,7 +1016,7 @@ function App() {
               </div>
             </div>
             <div className="scene-actions">
-              <div className="mode-toggle" aria-label="Iluminação">
+              <div className="mode-toggle" role="group" aria-label="Iluminação">
                 <button
                   className={!night ? 'active' : ''}
                   onClick={() => chooseNight(false)}
@@ -1154,7 +1262,7 @@ function App() {
               </div>
             </div>
           </div>
-          <div className="mobile-filters">
+          <div className="mobile-filters" role="group" aria-label="Filtrar setores">
             {[{ id: 'all' as const, name: 'Todos' }, ...directorySectors].map((s) => (
               <button
                 key={s.id}
@@ -1168,7 +1276,7 @@ function App() {
           </div>
           {selectedPlot && <LotOffer key={selectedPlot.id} plot={selectedPlot} onClose={reset} />}
           {selected && (
-            <div className="detail-panel">
+            <section className="detail-panel" aria-label={selected.name}>
               <button
                 className="detail-close icon-btn"
                 aria-label={isPublicService(selected) ? 'Fechar serviço' : 'Fechar empresa'}
@@ -1237,10 +1345,29 @@ function App() {
                   {selected.id === 'prefeitura' ? 'WhatsApp da Ouvidoria' : 'WhatsApp'}
                 </a>
               )}
+              <button
+                className="share-entity"
+                type="button"
+                onClick={() => void shareEntity(selected)}
+              >
+                <Share2 size={16} aria-hidden="true" /> Compartilhar link
+              </button>
+              <div className="share-feedback" role="status">
+                {shareStatus.startsWith('https://') ? (
+                  <input
+                    aria-label="Link para compartilhar"
+                    value={shareStatus}
+                    readOnly
+                    onFocus={(e) => e.target.select()}
+                  />
+                ) : (
+                  shareStatus
+                )}
+              </div>
               <button className="return-map" onClick={reset}>
                 Voltar à visão geral
               </button>
-            </div>
+            </section>
           )}
           {selectedTaxi && (
             <div className="detail-panel taxi-panel">
@@ -1298,7 +1425,11 @@ function App() {
               <span>Resolução: {Math.round(diagnostics.quality * 100)}%</span>
             </aside>
           )}
-          <Privacy open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+          <Privacy
+            open={privacyOpen}
+            onClose={() => setPrivacyOpen(false)}
+            onGranted={measureSharedEntry}
+          />
         </main>
       </div>
     </div>

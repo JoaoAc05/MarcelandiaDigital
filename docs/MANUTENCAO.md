@@ -121,3 +121,47 @@ A pessoa informa se já possui um site próprio, e a resposta vai na solicitaç�
 WhatsApp. Os valores de desenvolvimento de sites são negociados em particular e não
 constam da configuração pública. Não há pagamento ou reserva automática. A alteração de
 preços requer um novo deploy.
+
+## Páginas compartilháveis e SEO
+
+O build de produção gera uma página HTML para cada empresa e serviço público
+a partir de `config/city.json`. Os IDs são permanentes: evite trocar o ID de
+uma empresa depois de divulgar seu link.
+
+- Empresa: `https://marcelandia.joaoac.com.br/empresas/orcontec/`
+- Serviço: `https://marcelandia.joaoac.com.br/servicos/hospital-municipal/`
+- Os links com `?empresa=ID` também funcionam, inclusive durante o
+  desenvolvimento local. Para testar a página HTML de produção com metadados,
+  use `npm run build` e `npm run preview`.
+- O botão Compartilhar link do detalhe usa o compartilhamento nativo quando
+  disponível, ou copia a URL. A página já abre com o estabelecimento selecionado.
+- A imagem `public/compartilhar.jpg` foi produzida a partir da própria cidade,
+  com 1200 × 630 px. Atualize-a quando a cidade mudar significativamente.
+- O gerador cria `dist/sitemap.xml`, `dist/robots.txt`, metadados Open Graph,
+  URL canônica, descrição, título e dados estruturados. Todos são públicos.
+- O catálogo estático anterior à renderização do React disponibiliza os links
+  também para rastreadores e visitantes sem JavaScript; os controles e a
+  cidade continuam sendo executados pelo código atual.
+- Após o deploy, envie o sitemap em Search Console e inspecione algumas URLs.
+  A indexação e a atualização da prévia no WhatsApp não são instantâneas.
+
+O domínio público está em `src/seo-policy.ts`. Em uma eventual expansão
+independente ou mudança de domínio, ajuste também CNAME, configuração do
+Analytics, domínio canônico e imagem de compartilhamento.
+
+## Auditoria estática
+
+```sh
+npm ci --include=dev
+npm run format:check
+npm run check
+npm test
+npm run build
+npm run audit:static
+npm run audit:static -- --300
+```
+
+O último comando usa exclusivamente um servidor HTTP temporário em loopback
+(127.0.0.1), com 300 visitantes simulados. Ele não acessa o domínio público,
+não executa JavaScript em navegadores e não gera eventos no Analytics.
+Confira também `docs/INFRAESTRUTURA.md` e `docs/INDICADORES.md`.

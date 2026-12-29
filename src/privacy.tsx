@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import { analyticsAvailable, getConsent, initAnalytics, setConsent } from './analytics';
-export function Privacy({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Privacy({
+  open,
+  onClose,
+  onGranted,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onGranted?: () => void;
+}) {
   const [choice, setChoice] = useState(getConsent);
   useEffect(() => {
     initAnalytics();
@@ -11,6 +19,7 @@ export function Privacy({ open, onClose }: { open: boolean; onClose: () => void 
   function choose(value: 'granted' | 'denied') {
     setChoice(value);
     setConsent(value);
+    if (value === 'granted') onGranted?.();
     onClose();
   }
   return (

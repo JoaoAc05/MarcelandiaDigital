@@ -72,7 +72,7 @@ function start() {
     send_to: id,
     page_location: location,
     page_referrer: referrer,
-    page_title: 'Marcelândia Digital',
+    page_title: document.title || 'Marcelândia Digital',
   });
   const script = document.createElement('script');
   script.async = true;
