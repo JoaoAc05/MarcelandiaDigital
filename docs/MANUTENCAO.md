@@ -77,3 +77,16 @@ Depois de um novo deploy, acesse o domínio oficial com `?analytics_debug=1`,
 aceite a coleta nas preferências e teste os cliques no DebugView. O parâmetro
 ativa a depuração apenas para aquela página, sem liberar a coleta sem consentimento.
 Não use IDs fictícios em produção nem adicione uma segunda tag.
+
+## Condições comerciais
+
+Os valores de lançamento ficam centralizados em `config/commercial.json`. O tipo de
+lote define a assinatura; o modelo do edifício define a implantação, independentemente
+da localização. A contratação conjunta de uma página de apresentação (LP) isenta a
+implantação; responder que a empresa não tem site não concede a isenção automaticamente.
+A ficha mostra a economia anual comparada a 12 mensalidades, a publicidade de lançamento
+comparada ao valor avulso e o valor da implantação com e sem a promoção condicional.
+A pessoa informa se já possui um site próprio, e a resposta vai na solicitação pelo
+WhatsApp. Os valores de desenvolvimento de sites são negociados em particular e não
+constam da configuração pública. Não há pagamento ou reserva automática. A alteração de
+preços requer um novo deploy.

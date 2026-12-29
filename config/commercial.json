@@ -1,0 +1,36 @@
+{
+  "lots": {
+    "standard": {
+      "monthly": 50,
+      "annual": 500
+    },
+    "premium": {
+      "monthly": 80,
+      "annual": 800
+    }
+  },
+  "buildings": {
+    "generic": {
+      "name": "Edifício padrão",
+      "setup": 100
+    },
+    "custom": {
+      "name": "Edifício personalizado",
+      "setup": 150
+    }
+  },
+  "launch": {
+    "advertisingMonths": 2,
+    "annualInstallments": 2,
+    "waiveBuildingSetupWithLP": true
+  },
+  "advertising": {
+    "billboard": 40,
+    "airplane": 50,
+    "combined": 70
+  },
+  "transport": {
+    "monthly": 30,
+    "setup": 20
+  }
+}

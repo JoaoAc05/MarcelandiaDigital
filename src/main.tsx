@@ -44,7 +44,6 @@ import {
   sectors,
   contact,
   vacantPlots,
-  plotContact,
   logoUrl,
   companyContact,
   taxiContact,
@@ -57,6 +56,7 @@ import { isPublicService } from './city-config';
 import type { CityAPI, CityDiagnostics } from './city';
 import { track, initAnalytics } from './analytics';
 import { Privacy } from './privacy';
+import { LotOffer } from './lot-offer';
 import { isNightAt } from './experience-policy';
 import './style.css';
 const icons: Record<string, typeof Landmark> = {
@@ -87,7 +87,6 @@ function App() {
   const [sector, setSector] = useState<Sector | 'all'>('all'),
     [query, setQuery] = useState(''),
     [night, setNight] = useState(() => isNightAt(new Date())),
-    [animationsPaused, setAnimationsPaused] = useState(false),
     [selected, setSelected] = useState<Company | null>(null),
     [selectedPlot, setSelectedPlot] = useState<Plot | null>(null),
     [selectedTaxi, setSelectedTaxi] = useState<Taxi | null>(null),
@@ -119,7 +118,6 @@ function App() {
   const manualTheme = useRef(false);
   const latest = useRef({
     night,
-    animationsPaused,
     filteredIds: [...companies, ...taxis].map((c) => c.id),
     selectedId: null as string | null,
   });
@@ -141,7 +139,6 @@ function App() {
   const filteredIds = [...filtered, ...filteredTaxis].map((c) => c.id);
   latest.current = {
     night,
-    animationsPaused,
     filteredIds,
     selectedId: selected?.id || selectedPlot?.id || selectedTaxi?.id || null,
   };
@@ -314,7 +311,6 @@ function App() {
             setFlying,
           );
           api.current.setNight(latest.current.night);
-          api.current.setAnimationsPaused(latest.current.animationsPaused);
           api.current.filter(latest.current.filteredIds);
           if (latest.current.selectedId) {
             api.current.select(latest.current.selectedId);
@@ -349,9 +345,6 @@ function App() {
   useEffect(() => {
     api.current?.setNight(night);
   }, [night]);
-  useEffect(() => {
-    api.current?.setAnimationsPaused(animationsPaused);
-  }, [animationsPaused]);
   useEffect(() => {
     const sync = () => {
       if (!manualTheme.current) setNight(isNightAt(new Date()));
@@ -416,7 +409,6 @@ function App() {
   function launchFlight() {
     const result = api.current?.requestFlight();
     if (!result || result === 'unavailable') return;
-    setAnimationsPaused(false);
     reset();
     setFlying(true);
     track('airplane_request', { request_result: result });
@@ -996,16 +988,6 @@ function App() {
                   {flying && <i aria-hidden="true" />}
                 </button>
               )}
-              <button
-                className="motion-action"
-                aria-label={animationsPaused ? 'Retomar animações' : 'Pausar animações'}
-                title={animationsPaused ? 'Retomar animações' : 'Pausar animações'}
-                aria-pressed={animationsPaused}
-                disabled={loading}
-                onClick={() => setAnimationsPaused((v) => !v)}
-              >
-                {animationsPaused ? <Play size={18} /> : <Pause size={18} />}
-              </button>
             </div>
           )}
           <div className="map-bottom">
@@ -1037,52 +1019,7 @@ function App() {
               <span>Versão 0.9</span>
             </div>
           </div>
-          {selectedPlot && (
-            <div className="detail-panel plot-panel">
-              <button className="detail-close icon-btn" aria-label="Fechar lote" onClick={reset}>
-                <X size={20} />
-              </button>
-              <div className="detail-header">
-                <span
-                  className="detail-icon"
-                  style={{ '--brand': '#a4bf83' } as React.CSSProperties}
-                >
-                  <Building2 size={28} />
-                </span>
-                <div>
-                  <p>
-                    {selectedPlot.tier === 'premium'
-                      ? 'Lote premium · Avenida principal'
-                      : 'Terreno disponível'}
-                  </p>
-                  <h3>{selectedPlot.name}</h3>
-                  <span>Espaço para um novo estabelecimento</span>
-                </div>
-              </div>
-              <p className="description">
-                Sua empresa pode fazer parte desta cidade. Converse com João sobre uma edificação
-                personalizada e sua presença digital.
-              </p>
-              <a
-                href={plotContact(selectedPlot)}
-                onClick={() =>
-                  track('lead_click', {
-                    lead_source: 'lot',
-                    lot_code: selectedPlot.code,
-                    lot_tier: selectedPlot.tier,
-                  })
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="visit-site"
-              >
-                <MessageCircle size={17} /> Tenho interesse
-              </a>
-              <button className="return-map" onClick={reset}>
-                Voltar à visão geral
-              </button>
-            </div>
-          )}
+          {selectedPlot && <LotOffer key={selectedPlot.id} plot={selectedPlot} onClose={reset} />}
           {selected && (
             <div className="detail-panel">
               <button
