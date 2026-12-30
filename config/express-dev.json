@@ -1,0 +1,27 @@
+{
+  "educationBillboard": {
+    "id": "outdoor-educacional-01",
+    "enabled": true,
+    "offsetX": 6.5,
+    "offsetZ": 30,
+    "rotationDeg": 68,
+    "intervalSeconds": 7,
+    "slides": [
+      {
+        "text": "EXPRESSO DO CONHECIMENTO",
+        "subtitle": "A educação nos leva mais longe.",
+        "color": "#245747"
+      },
+      {
+        "text": "ESCOLAS DE MARCELÂNDIA",
+        "subtitle": "Espaço para a comunidade escolar.",
+        "color": "#315b77"
+      },
+      {
+        "text": "APRENDER É VIAJAR",
+        "subtitle": "Descubra novos caminhos.",
+        "color": "#75444d"
+      }
+    ]
+  }
+}

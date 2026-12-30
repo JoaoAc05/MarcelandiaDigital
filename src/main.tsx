@@ -31,10 +31,15 @@ import {
   Check,
   Info,
   Plane,
+  TrainFront,
   Droplets,
   Hospital,
   CarTaxiFront,
   Share2,
+  Ambulance,
+  Shield,
+  Flame,
+  Phone,
 } from 'lucide-react';
 import {
   companies,
@@ -54,18 +59,28 @@ import {
   type Taxi,
 } from './data';
 import { isPublicService } from './city-config';
+import {
+  emergencyVehicles,
+  emergencyPhoneHref,
+  emergencyContactsFor,
+  PUBLIC_SECTOR,
+  isEmergencyVehicle,
+  type EmergencyVehicle,
+} from './emergency';
 import type { CityAPI, CityDiagnostics } from './city';
 import { track, initAnalytics, getConsent } from './analytics';
 import { entityPath, entityUrl, sharedEntity } from './seo-policy';
 import { Privacy } from './privacy';
 import { LotOffer } from './lot-offer';
 import { HealthPanel } from './health-panel';
+import { EmergencyContacts } from './emergency-contacts';
 import {
   isNightAt,
   NAVIGATION_IDLE_MS,
   toggleSector,
   sectorIncludes,
   showCompactPin,
+  allowMobileNames,
   placeMapMarker,
   type MapRect,
 } from './experience-policy';
@@ -91,8 +106,14 @@ const establishmentIcon = (c: Company) =>
 const orderedSectors = sectors.filter(
   (s) => s.id !== 'utilidade-publica' && commercialCompanies.some((c) => c.sector === s.id),
 );
+const emergencyIcon = (e: EmergencyVehicle) =>
+  e.kind === 'ambulance' ? Ambulance : e.kind === 'police' ? Shield : Flame;
 const taxiSector = { id: 'taxis', name: 'Táxis', color: '#e3ba59' };
 const directorySectors = [...orderedSectors, ...(taxis.length ? [taxiSector] : [])];
+const expressPreview =
+  __EXPRESS_LOCAL__ &&
+  import.meta.env.DEV &&
+  ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
 const diagnosticMode = new URLSearchParams(window.location.search).has('diagnostico');
 const initialEntity = sharedEntity(new URL(window.location.href), companies);
 const initialEntrySource = 'shared_link';
@@ -110,6 +131,7 @@ function App() {
     [selected, setSelected] = useState<Company | null>(initialEntity),
     [selectedPlot, setSelectedPlot] = useState<Plot | null>(null),
     [selectedTaxi, setSelectedTaxi] = useState<Taxi | null>(null),
+    [selectedEmergency, setSelectedEmergency] = useState<EmergencyVehicle | null>(null),
     [closed, setClosed] = useState(false),
     [fallback, setFallback] = useState(false),
     [loading, setLoading] = useState(true),
@@ -126,13 +148,14 @@ function App() {
     }),
     [tour, setTour] = useState(false),
     [flying, setFlying] = useState(false),
+    [expressRunning, setExpressRunning] = useState(false),
     [mobileMenu, setMobileMenu] = useState(false),
     [showLots, setShowLots] = useState(false),
-    [publicOpen, setPublicOpen] = useState(false),
     [sectorsOpen, setSectorsOpen] = useState(false),
     [controlsVisible, setControlsVisible] = useState(true),
     [isMobileViewport, setIsMobileViewport] = useState(() => matchMedia(mobileQuery).matches),
     [shareStatus, setShareStatus] = useState('');
+  const publicOpen = sector === PUBLIC_SECTOR;
   const sharedEntryTracked = useRef(false);
   const sidebarMenuButton = useRef<HTMLButtonElement>(null);
   const catalogCloseButton = useRef<HTMLButtonElement>(null);
@@ -248,7 +271,7 @@ function App() {
   const latest = useRef({
     night,
     sector,
-    filteredIds: [...companies, ...taxis].map((c) => c.id),
+    filteredIds: [...companies, ...taxis, ...emergencyVehicles].map((c) => c.id),
     selectedId: null as string | null,
   });
   const startTime = useRef(performance.now());
@@ -268,22 +291,38 @@ function App() {
         [t.name, 'táxi transporte', t.subtitle, t.description].filter(Boolean).join(' '),
       ).includes(normalizedQuery),
   );
-  const filteredIds = [...filtered, ...filteredTaxis].map((c) => c.id);
+  const matchingEmergency = emergencyVehicles.filter((e) =>
+    normalize([e.name, e.subtitle, e.description, e.phone].join(' ')).includes(normalizedQuery),
+  );
+  const filteredEmergency = matchingEmergency.filter(() =>
+    sectorIncludes(sector, PUBLIC_SECTOR, true),
+  );
+  const filteredIds = [...filtered, ...filteredTaxis, ...filteredEmergency].map((c) => c.id);
   latest.current = {
     night,
     sector,
     filteredIds,
-    selectedId: selected?.id || selectedPlot?.id || selectedTaxi?.id || null,
+    selectedId:
+      selected?.id || selectedPlot?.id || selectedTaxi?.id || selectedEmergency?.id || null,
   };
   function pick(id: string, source: 'map' | 'catalog' | 'tour' = 'map') {
     const c = companies.find((c) => c.id === id),
       p = vacantPlots.find((p) => p.id === id),
-      t = taxis.find((t) => t.id === id);
-    if (!c && !p && !t) return;
-    if (source === 'map' && !p && !latest.current.filteredIds.includes(id)) return;
+      t = taxis.find((t) => t.id === id),
+      e = emergencyVehicles.find((e) => e.id === id);
+    if (!c && !p && !t && !e) return;
+    if (p && latest.current.sector === PUBLIC_SECTOR) return;
+    if (
+      source === 'map' &&
+      ((p && latest.current.sector === PUBLIC_SECTOR) ||
+        (!p && !latest.current.filteredIds.includes(id)))
+    )
+      return;
     setSelected(c || null);
     setSelectedPlot(p || null);
     setSelectedTaxi(t || null);
+    setSelectedEmergency(e || null);
+    if (e) setTour(false);
     api.current?.select(id);
     api.current?.focus(id);
     if (c) {
@@ -313,8 +352,13 @@ function App() {
     if (!node) return;
     // React shell and catalog render first; defer the 3D module to a separate request/chunk.
     const launch = () =>
-      import('./city')
-        .then(({ mountCity }) => {
+      Promise.all([
+        import('./city'),
+        __EXPRESS_LOCAL__ && import.meta.env.DEV && expressPreview
+          ? import('./dev/express-train')
+          : Promise.resolve(null),
+      ])
+        .then(([{ mountCity }, expressModule]) => {
           if (cancelled) return;
           api.current = mountCity(
             node,
@@ -350,15 +394,15 @@ function App() {
                 .flatMap(([id, p]) => {
                   const el = labels.current[id],
                     pin = pins.current[id];
-                  return el
+                  return el || pin
                     ? [
                         {
                           id,
                           p,
                           el,
                           pin,
-                          w: el.offsetWidth,
-                          h: el.offsetHeight,
+                          w: el?.offsetWidth ?? 0,
+                          h: el?.offsetHeight ?? 0,
                           pw: pin?.offsetWidth ?? 0,
                           ph: pin?.offsetHeight ?? 0,
                         },
@@ -367,20 +411,41 @@ function App() {
                 })
                 .sort((a, b) => {
                   const priority = (id: string) =>
-                    id.startsWith('plot-') ? 2 : id.startsWith('taxi-') ? 1 : 0;
+                    isEmergencyVehicle(id)
+                      ? -1
+                      : id.startsWith('plot-')
+                        ? 2
+                        : id.startsWith('taxi-')
+                          ? 1
+                          : 0;
                   return priority(a.id) - priority(b.id) || a.p.y - b.p.y;
                 });
+              const compactMobile = W < 760 || matchMedia('(pointer: coarse)').matches;
+              const visibleEntities = measured.filter(
+                ({ id, p, el }) =>
+                  !id.startsWith('plot-') &&
+                  !isEmergencyVehicle(id) &&
+                  p.visible &&
+                  el &&
+                  !el.disabled,
+              ).length;
+              const allowNames = allowMobileNames(compactMobile, visibleEntities);
               const updates = measured.map(({ id, p, el, pin, w, h, pw, ph }) => {
                 const label =
-                  p.visible && p.showName && !el.disabled
+                  p.visible &&
+                  p.showName &&
+                  el &&
+                  !el.disabled &&
+                  (id.startsWith('plot-') || allowNames)
                     ? placeMapMarker(p, w, h, W, H, obstacles, occupied)
                     : null;
                 const marker =
                   !label &&
                   p.visible &&
+                  p.showPin &&
                   pin &&
                   !pin.disabled &&
-                  showCompactPin(id, latest.current.sector, !el.disabled)
+                  showCompactPin(id, latest.current.sector, !pin.disabled, compactMobile)
                     ? placeMapMarker(p, pw, ph, W, H, obstacles, occupied, true)
                     : null;
                 const placed = label || marker;
@@ -420,6 +485,8 @@ function App() {
               }
             },
             setFlying,
+            expressModule?.createExpressRailway,
+            setExpressRunning,
           );
           api.current.setNight(latest.current.night);
           api.current.filter(latest.current.filteredIds);
@@ -486,6 +553,10 @@ function App() {
       setSelectedTaxi(null);
       api.current?.select(null);
     }
+    if (selectedEmergency && !filteredIds.includes(selectedEmergency.id)) {
+      setSelectedEmergency(null);
+      api.current?.select(null);
+    }
   }, [sector, query]);
   useEffect(() => {
     api.current?.refreshLabels();
@@ -496,8 +567,10 @@ function App() {
     selected,
     selectedPlot,
     selectedTaxi,
+    selectedEmergency,
     privacyOpen,
     flying,
+    expressRunning,
     closed,
     mobileMenu,
     loading,
@@ -512,7 +585,7 @@ function App() {
     ))
       observer.observe(overlay);
     return () => observer.disconnect();
-  }, [loading, fallback, selected, selectedPlot, selectedTaxi, privacyOpen]);
+  }, [loading, fallback, selected, selectedPlot, selectedTaxi, selectedEmergency, privacyOpen]);
   useEffect(() => {
     try {
       localStorage.setItem('md-visited', JSON.stringify(visited));
@@ -543,6 +616,7 @@ function App() {
     setSelected(null);
     setSelectedPlot(null);
     setSelectedTaxi(null);
+    setSelectedEmergency(null);
     api.current?.select(null);
     api.current?.reset();
   }
@@ -562,6 +636,9 @@ function App() {
     setFlying(true);
     track('airplane_request', { request_result: result });
   }
+  function launchExpress() {
+    if (api.current?.requestExpress?.() === 'started') setExpressRunning(true);
+  }
   function selectSector(s: Sector | 'all') {
     const next = toggleSector(sector, s);
     track('sector_filter', { sector_id: next });
@@ -570,6 +647,7 @@ function App() {
     setSelected(null);
     setSelectedPlot(null);
     setSelectedTaxi(null);
+    setSelectedEmergency(null);
     api.current?.select(null);
     api.current?.reset();
   }
@@ -584,6 +662,27 @@ function App() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [privacyOpen, mobileMenu]);
+  const emergencyRow = (e: EmergencyVehicle) => {
+    const Icon = emergencyIcon(e);
+    return (
+      <button
+        key={e.id}
+        type="button"
+        className={'company-row ' + (selectedEmergency?.id === e.id ? 'company-active' : '')}
+        onClick={() => pick(e.id, 'catalog')}
+        aria-label={e.name + ', emergência ' + e.phone}
+      >
+        <span className="company-icon" style={{ backgroundColor: e.color, color: '#fff' }}>
+          <Icon size={18} />
+        </span>
+        <span className="company-copy">
+          <strong>{e.name}</strong>
+          <small>Ligue {e.phone}</small>
+        </span>
+        <ChevronRight size={16} className="muted" />
+      </button>
+    );
+  };
   const taxiRow = (t: Taxi) => (
     <button
       key={t.id}
@@ -698,17 +797,26 @@ function App() {
                   setQuery(e.target.value);
                   setTour(false);
                   const q = normalize(e.target.value).trim();
-                  setPublicOpen(
-                    !!q &&
-                      publicServices.some((c) => normalize(c.name + ' ' + c.subtitle).includes(q)),
-                  );
+                  if (
+                    q &&
+                    sector === 'all' &&
+                    (publicServices.some((c) => normalize(c.name + ' ' + c.subtitle).includes(q)) ||
+                      emergencyVehicles.some((e) =>
+                        normalize(e.name + ' ' + e.subtitle + ' ' + e.phone).includes(q),
+                      )) &&
+                    !commercialCompanies.some((c) =>
+                      normalize(c.name + ' ' + c.subtitle).includes(q),
+                    ) &&
+                    !taxis.some((t) => normalize(t.name + ' ' + t.subtitle).includes(q))
+                  )
+                    setSector(PUBLIC_SECTOR);
                 }}
               />
               {query && (
                 <button
                   onClick={() => {
                     setQuery('');
-                    setPublicOpen(false);
+                    if (publicOpen) selectSector('all');
                   }}
                   aria-label="Limpar busca"
                 >
@@ -725,7 +833,7 @@ function App() {
                   type="button"
                   aria-expanded={publicOpen}
                   aria-controls="public-services-list"
-                  onClick={() => setPublicOpen((v) => !v)}
+                  onClick={() => selectSector(PUBLIC_SECTOR)}
                 >
                   <Landmark size={17} />
                   <strong>Utilidade pública</strong>
@@ -733,17 +841,15 @@ function App() {
                   <ChevronRight className="public-chevron" size={16} />
                 </button>
                 <div id="public-services-list" hidden={!publicOpen}>
-                  {sector !== 'all' ? (
-                    <button className="public-clear-filter" onClick={() => selectSector('all')}>
-                      Limpar filtro de setor
-                    </button>
-                  ) : (
-                    <>
-                      {filteredPublic.map(companyRow)}
-                      {!filteredPublic.length && (
-                        <p className="public-empty">Nenhum serviço encontrado.</p>
-                      )}
-                    </>
+                  {filteredPublic.map(companyRow)}
+                  {filteredEmergency.length > 0 && (
+                    <div className="emergency-directory">
+                      <h3>Emergências</h3>
+                      {filteredEmergency.map(emergencyRow)}
+                    </div>
+                  )}
+                  {!filteredPublic.length && !filteredEmergency.length && (
+                    <p className="public-empty">Nenhum serviço encontrado.</p>
                   )}
                 </div>
               </section>
@@ -759,7 +865,11 @@ function App() {
                 <Grid2X2 size={17} />
                 <strong>Setores</strong>
                 <span className="sector-current">
-                  {sector === 'all' ? 'Todos' : directorySectors.find((s) => s.id === sector)?.name}
+                  {publicOpen
+                    ? 'Utilidade pública'
+                    : sector === 'all'
+                      ? 'Todos'
+                      : directorySectors.find((s) => s.id === sector)?.name}
                 </span>
                 <ChevronRight className="sector-chevron" size={16} />
               </button>
@@ -794,7 +904,7 @@ function App() {
                 })}
               </div>
             </section>
-            {sector !== 'taxis' && (
+            {sector !== 'taxis' && !publicOpen && (
               <section className="directory">
                 <div className="section-heading">
                   <h2>Empresas locais</h2>
@@ -834,7 +944,7 @@ function App() {
                 )}
               </section>
             )}
-            <div className="lot-directory">
+            <div className="lot-directory" hidden={publicOpen}>
               <button
                 className="lot-overview"
                 aria-expanded={showLots}
@@ -969,8 +1079,9 @@ function App() {
               <Map size={42} />
               <h2>Explore a cidade</h2>
               <p>O ambiente 3D não está disponível neste dispositivo. Utilize o catálogo.</p>
-              {companies.map(companyRow)}
-              {taxis.map(taxiRow)}
+              {filtered.map(companyRow)}
+              {filteredTaxis.map(taxiRow)}
+              {filteredEmergency.map(emergencyRow)}
             </div>
           )}
           <div className="map-header">
@@ -1077,6 +1188,15 @@ function App() {
                   className="taxi-leader"
                 />
               ))}
+              {emergencyVehicles.map((e) => (
+                <span
+                  key={e.id}
+                  ref={(el) => {
+                    leaders.current[e.id] = el;
+                  }}
+                  className="public-leader"
+                />
+              ))}
             </div>
             {companies.map((c) => (
               <button
@@ -1139,13 +1259,14 @@ function App() {
                 }
                 onClick={() => pick(p.id)}
                 aria-label={p.name + ' disponível' + (p.tier === 'premium' ? ' premium' : '')}
+                disabled={publicOpen}
               >
                 <Plus size={13} />
                 <span>{p.name.replace('Lote ', '')}</span>
                 {p.tier === 'premium' && <b aria-hidden="true">★</b>}
               </button>
             ))}
-            {[...companies, ...taxis].map((entity) => (
+            {[...companies, ...taxis, ...emergencyVehicles].map((entity) => (
               <button
                 key={'pin-' + entity.id}
                 ref={(el) => {
@@ -1154,9 +1275,9 @@ function App() {
                 type="button"
                 className="compact-map-pin"
                 aria-label={'Localizar ' + entity.name}
-                title={entity.name}
+                title={isEmergencyVehicle(entity.id) ? undefined : entity.name}
                 style={{ '--brand': entity.color } as React.CSSProperties}
-                disabled={!showCompactPin(entity.id, sector, filteredIds.includes(entity.id))}
+                disabled={!filteredIds.includes(entity.id)}
                 onClick={() => {
                   setTour(false);
                   pick(entity.id);
@@ -1228,6 +1349,23 @@ function App() {
           )}
           {!fallback && (
             <div className="ambient-controls">
+              {__EXPRESS_LOCAL__ && expressPreview && (
+                <button
+                  className={'plane-action ' + (expressRunning ? 'plane-flying' : '')}
+                  title={
+                    expressRunning ? 'Expresso em percurso' : 'Acionar Expresso do Conhecimento'
+                  }
+                  aria-label={
+                    expressRunning ? 'Expresso em percurso' : 'Acionar Expresso do Conhecimento'
+                  }
+                  disabled={loading || expressRunning}
+                  onClick={launchExpress}
+                >
+                  <TrainFront size={19} />
+                  <span>{expressRunning ? 'Em percurso' : 'Ver expresso'}</span>
+                  {expressRunning && <i aria-hidden="true" />}
+                </button>
+              )}
               {config.advertising.airplane.enabled && (
                 <button
                   className={'plane-action ' + (flying ? 'plane-flying' : '')}
@@ -1383,6 +1521,58 @@ function App() {
               </div>
             </section>
           )}
+          {selectedEmergency &&
+            (() => {
+              const Icon = emergencyIcon(selectedEmergency);
+              return (
+                <section
+                  className="detail-panel emergency-panel"
+                  aria-label={'Emergência: ' + selectedEmergency.name}
+                >
+                  <button
+                    className="detail-close icon-btn"
+                    aria-label="Fechar emergência"
+                    onClick={reset}
+                  >
+                    <X size={20} />
+                  </button>
+                  <div className="detail-header">
+                    <span
+                      className="detail-icon"
+                      style={{ backgroundColor: selectedEmergency.color, color: '#fff' }}
+                    >
+                      <Icon size={32} />
+                    </span>
+                    <div>
+                      <p>Utilidade pública · Emergência</p>
+                      <h3>{selectedEmergency.name}</h3>
+                      <span>{selectedEmergency.subtitle}</span>
+                    </div>
+                  </div>
+                  <p className="description">{selectedEmergency.description}</p>
+                  <a
+                    className="emergency-call"
+                    href={emergencyPhoneHref(selectedEmergency)}
+                    aria-label={
+                      'Ligar para ' + selectedEmergency.name + ', ' + selectedEmergency.phone
+                    }
+                  >
+                    <Phone size={20} /> <span>Ligar para</span>{' '}
+                    <strong>{selectedEmergency.phone}</strong>
+                  </a>
+                  <p className="emergency-note">
+                    {selectedEmergency.kind === 'ambulance' &&
+                      '192 é o número nacional do SAMU, nas áreas atendidas pelo serviço. A cobertura em Marcelândia não foi confirmada. '}
+                    Em caso de perigo real, informe sua localização ao atendente. O veículo no mapa
+                    é ilustrativo, não representa localização ou disponibilidade em tempo real.
+                  </p>
+                  <EmergencyContacts contacts={emergencyContactsFor(selectedEmergency.kind)} />
+                  <button className="return-map" onClick={reset}>
+                    Voltar à visão geral
+                  </button>
+                </section>
+              );
+            })()}
           {selectedTaxi && (
             <div className="detail-panel taxi-panel">
               <button className="detail-close icon-btn" aria-label="Fechar taxista" onClick={reset}>

@@ -1,6 +1,6 @@
 # Central de saúde
 
-O edifício do Hospital Municipal Maria Zélia mantém o mesmo lote (D03),
+O edifício do Hospital Municipal Maria Zélia ocupa o lote D02, mantém o
 identificador e link compartilhável. Selecioná-lo abre a central, sem criar
 edifícios comerciais ou exigir cadastro. A Carta de Serviços já cadastrada
 em `config/city.json` continua disponível.
@@ -12,8 +12,8 @@ ainda não estiver confirmado. A central não inventa dados e não envia o
 visitante a páginas indisponíveis. Links pendentes de UBS, WhatsApp, dados
 da farmácia e calendário ficam desabilitados.
 
-- `hospital`: endereço (`address`), telefone (`phone`), WhatsApp
-  (`whatsapp`), localização (`mapsUrl`) e rota (`routeUrl`).
+- `hospital`: endereço (`address`), contato adicional opcional (`phone`), WhatsApp
+  (`whatsapp`), localização (`mapsUrl`) e rota (`routeUrl`). Os telefones oficiais do hospital e da Secretaria de Saúde são compartilhados com os veículos de emergência por `config/emergency.json`; consulte [as fontes e limitações](CONTATOS-EMERGENCIA.md).
 - `ubs.pageUrl`: endereço da futura página com as UBS, horários, endereços
   e contatos. Pode ser uma página própria ou fonte oficial.
 - `pharmacy.calendarUrl`: endereço da página que exibirá o calendário
@@ -95,10 +95,7 @@ de escopo Evento com parâmetro `health_action`.
 
 ## Futuro: Expresso do Conhecimento em testes
 
-A locomotiva ainda não faz parte desta entrega. Quando houver os primeiros
-clientes, iniciar uma branch local, por exemplo
-`feature/expresso-conhecimento`, e testar com
-`npm run dev -- --host 127.0.0.1` antes de publicar. Isso não modifica a
+A locomotiva não faz parte da cidade pública. O protótipo fica em uma branch local separada, por exemplo `feature/expresso-conhecimento`, e não deve integrar esta publicação. Isso não modifica a
 cidade pública. Não enviar modelos inéditos para um repositório público
 antes da liberação se forem destinados apenas ao proprietário. Se for
 necessário testar a distância, utilizar ambiente de homologação privado

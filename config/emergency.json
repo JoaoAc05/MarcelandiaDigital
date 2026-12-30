@@ -1,0 +1,77 @@
+{
+  "verifiedOn": "2026-12-30",
+  "contacts": [
+    {
+      "id": "hospital-fixo",
+      "category": "ambulance",
+      "name": "Hospital Municipal Maria Zélia — telefone fixo",
+      "phone": "+556635361825",
+      "note": "Atendimento hospitalar 24h. Contato institucional, não confirmado como central de ambulâncias.",
+      "sourceName": "CNES / Ministério da Saúde",
+      "sourceUrl": "https://cnes2.datasus.gov.br/Mod_Conjunto.asp?VCo_Unidade=5105588013926"
+    },
+    {
+      "id": "hospital-celular",
+      "category": "ambulance",
+      "name": "Hospital Municipal — telefone celular",
+      "phone": "+5566999162896",
+      "note": "Contato institucional divulgado pela Câmara. Não confirmado como WhatsApp ou despacho de ambulâncias.",
+      "sourceName": "Câmara Municipal",
+      "sourceUrl": "https://www.camaramarcelandia.mt.gov.br/Telefones-Uteis/"
+    },
+    {
+      "id": "policia-militar",
+      "category": "police",
+      "name": "3ª Companhia da Polícia Militar de Marcelândia",
+      "phone": "+5566999023021",
+      "note": "Telefone da unidade. Em perigo imediato, ligue 190.",
+      "sourceName": "Polícia Militar de Mato Grosso",
+      "sourceUrl": "https://www.procon.mt.gov.br/web/pm/-/3928088-3-companhia-de-policia-militar-marcelandia"
+    },
+    {
+      "id": "policia-civil-plantao",
+      "category": "police",
+      "name": "Delegacia de Polícia Civil — plantão",
+      "phone": "+5566981560117",
+      "note": "Plantão da Delegacia de Marcelândia; serviço distinto da Polícia Militar.",
+      "sourceName": "Polícia Civil de Mato Grosso",
+      "sourceUrl": "https://www.pjc.mt.gov.br/guaranta-do-norte-risp-15"
+    },
+    {
+      "id": "policia-civil-fixo",
+      "category": "police",
+      "name": "Delegacia de Polícia Civil — telefone fixo",
+      "phone": "+556635362306",
+      "note": "Contato institucional; não substitui o 190.",
+      "sourceName": "Polícia Civil de Mato Grosso",
+      "sourceUrl": "https://www.pjc.mt.gov.br/guaranta-do-norte-risp-15"
+    },
+    {
+      "id": "policia-civil-fixo-2",
+      "category": "police",
+      "name": "Delegacia de Polícia Civil — telefone alternativo",
+      "phone": "+556635362310",
+      "note": "Contato institucional; não substitui o 190.",
+      "sourceName": "Polícia Civil de Mato Grosso",
+      "sourceUrl": "https://www.pjc.mt.gov.br/guaranta-do-norte-risp-15"
+    },
+    {
+      "id": "bombeiros-colider",
+      "category": "fire",
+      "name": "12ª CIBM — Colíder",
+      "phone": "+556635414521",
+      "note": "Unidade regional indicada para protocolo e informações administrativas de Marcelândia. Para resgate e incêndio, ligue 193.",
+      "sourceName": "Corpo de Bombeiros Militar de Mato Grosso",
+      "sourceUrl": "https://www.bombeiros.mt.gov.br/saiba-onde-protocolizar-o-seu-pedido"
+    },
+    {
+      "id": "secretaria-saude",
+      "category": "health",
+      "name": "Secretaria Municipal de Saúde",
+      "phone": "+556635362450",
+      "note": "Orientação e informações administrativas: 7h–11h e 13h–17h, conforme a Prefeitura. Não é central de emergência.",
+      "sourceName": "Portal da Transparência de Marcelândia",
+      "sourceUrl": "https://transparencia.marcelandia.mt.gov.br/Telefones/4/"
+    }
+  ]
+}

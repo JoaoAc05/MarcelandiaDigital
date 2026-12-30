@@ -168,6 +168,18 @@
       }
     },
     {
+      "id": "hospital-municipal",
+      "name": "Hospital Municipal Maria Zélia",
+      "sector": "utilidade-publica",
+      "kind": "public-service",
+      "subtitle": "Central de saúde",
+      "description": "Informações do hospital, das UBS e dos plantões farmacêuticos, conforme disponibilização das fontes oficiais.",
+      "url": "https://ouvidoria.marcelandia.mt.gov.br/Carta-Servicos/Servico/Hospital-municipal-maria-zelia-589",
+      "color": "#359488",
+      "lot": "D02",
+      "model": "hospital"
+    },
+    {
       "id": "prefeitura",
       "name": "Prefeitura de Marcelândia",
       "sector": "utilidade-publica",
@@ -189,21 +201,9 @@
       "description": "Acesse a página da Águas de Marcelândia para consultar os comunicados e os canais oficiais da concessionária.",
       "url": "https://www.aegeamt.com.br/comunicados/aguas-de-marcelandia/",
       "color": "#368fb8",
-      "lot": "D02",
+      "lot": "D03",
       "model": "waterworks",
       "whatsapp": "558006476060"
-    },
-    {
-      "id": "hospital-municipal",
-      "name": "Hospital Municipal Maria Zélia",
-      "sector": "utilidade-publica",
-      "kind": "public-service",
-      "subtitle": "Central de saúde",
-      "description": "Informações do hospital, das UBS e dos plantões farmacêuticos, conforme disponibilização das fontes oficiais.",
-      "url": "https://ouvidoria.marcelandia.mt.gov.br/Carta-Servicos/Servico/Hospital-municipal-maria-zelia-589",
-      "color": "#359488",
-      "lot": "D03",
-      "model": "hospital"
     }
   ],
   "advertising": {

@@ -7,9 +7,39 @@ import {
   validHealthUrl,
   validateHealthConfig,
 } from '../src/health-policy.ts';
+import {
+  emergencyContactsFor,
+  localEmergency,
+  validateEmergencyConfig,
+  formatEmergencyPhone,
+} from '../src/emergency.ts';
 import { eventParameters } from '../src/analytics-policy.ts';
 
 validateHealthConfig(empty);
+validateEmergencyConfig(localEmergency);
+assert.deepEqual(
+  emergencyContactsFor('ambulance').map((c) => c.phone),
+  ['+556635361825', '+5566999162896'],
+);
+assert.equal(emergencyContactsFor('police')[0].phone, '+5566999023021');
+assert.equal(emergencyContactsFor('fire')[0].phone, '+556635414521');
+assert.match(emergencyContactsFor('fire')[0].note, /administrativas/);
+assert.equal(emergencyContactsFor('health')[0].phone, '+556635362450');
+assert.equal(formatEmergencyPhone('+5566999162896'), '(66) 99916-2896');
+assert.equal(formatEmergencyPhone('+556635361825'), '(66) 3536-1825');
+assert.throws(() =>
+  validateEmergencyConfig({
+    ...localEmergency,
+    contacts: [{ ...localEmergency.contacts[0], phone: '192' }],
+  }),
+);
+assert.throws(() =>
+  validateEmergencyConfig({
+    ...localEmergency,
+    contacts: [{ ...localEmergency.contacts[0], sourceUrl: 'javascript:alert(1)' }],
+  }),
+);
+assert.throws(() => validateEmergencyConfig({ ...localEmergency, verifiedOn: '2026-02-30' }));
 assert.equal(activePharmacy(empty.pharmacy, Date.now()), null);
 for (const url of ['https://example.invalid/ubs', './saude/ubs/', '/saude/plantao/'])
   assert.ok(validHealthUrl(url));
