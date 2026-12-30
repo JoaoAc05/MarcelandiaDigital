@@ -1,0 +1,20 @@
+{
+  "hospital": {
+    "address": null,
+    "phone": null,
+    "whatsapp": null,
+    "mapsUrl": null,
+    "routeUrl": null
+  },
+  "ubs": {
+    "pageUrl": null
+  },
+  "pharmacy": {
+    "calendarUrl": null,
+    "source": null,
+    "sourceUrl": null,
+    "updatedAt": null,
+    "pharmacies": [],
+    "shifts": []
+  }
+}

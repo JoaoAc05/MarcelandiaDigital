@@ -16,12 +16,29 @@ export const eventNames = [
   'city_ready',
   'public_service_view',
   'public_service_website_click',
+  'health_action_click',
   'airplane_request',
   'company_whatsapp_click',
   'public_service_whatsapp_click',
   'taxi_view',
   'taxi_whatsapp_click',
 ] as const;
+export const healthActions = [
+  'hospital_phone',
+  'hospital_whatsapp',
+  'hospital_maps',
+  'hospital_route',
+  'ubs_page',
+  'pharmacy_whatsapp',
+  'pharmacy_phone',
+  'pharmacy_maps',
+  'pharmacy_route',
+  'pharmacy_details',
+  'pharmacy_page',
+  'pharmacy_calendar',
+  'pharmacy_source',
+] as const;
+export type HealthAction = (typeof healthActions)[number];
 export type AnalyticsEvent = (typeof eventNames)[number];
 type EventValue = string | number;
 const fields: Record<AnalyticsEvent, readonly string[]> = {
@@ -37,6 +54,7 @@ const fields: Record<AnalyticsEvent, readonly string[]> = {
   tour_start: [],
   public_service_view: ['service_id', 'selection_source'],
   public_service_website_click: ['service_id'],
+  health_action_click: ['service_id', 'health_action'],
   airplane_request: ['request_result'],
   city_ready: ['renderer', 'load_ms'],
 };
@@ -47,7 +65,9 @@ export function eventParameters(name: AnalyticsEvent, input: Record<string, Even
     const v = input[k];
     if (k === 'load_ms' && typeof v === 'number' && Number.isFinite(v))
       output[k] = Math.max(0, Math.round(v));
-    else if (typeof v === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(v)) output[k] = v;
+    else if (k === 'health_action') {
+      if (typeof v === 'string' && healthActions.includes(v as HealthAction)) output[k] = v;
+    } else if (typeof v === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(v)) output[k] = v;
   }
   return output;
 }

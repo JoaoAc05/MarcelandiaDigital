@@ -59,6 +59,7 @@ import { track, initAnalytics, getConsent } from './analytics';
 import { entityPath, entityUrl, sharedEntity } from './seo-policy';
 import { Privacy } from './privacy';
 import { LotOffer } from './lot-offer';
+import { HealthPanel } from './health-panel';
 import {
   isNightAt,
   NAVIGATION_IDLE_MS,
@@ -1276,97 +1277,110 @@ function App() {
           </div>
           {selectedPlot && <LotOffer key={selectedPlot.id} plot={selectedPlot} onClose={reset} />}
           {selected && (
-            <section className="detail-panel" aria-label={selected.name}>
-              <button
-                className="detail-close icon-btn"
-                aria-label={isPublicService(selected) ? 'Fechar serviço' : 'Fechar empresa'}
-                onClick={reset}
-              >
-                <X size={20} />
-              </button>
-              <div className="detail-header">
-                <span className="detail-logo">
-                  {selected.logo ? (
-                    <img src={logoUrl(selected)} alt={'Logo da ' + selected.name} />
-                  ) : (
-                    <strong className="logo-initials" style={{ color: selected.color }}>
-                      {isPublicService(selected)
-                        ? React.createElement(establishmentIcon(selected), { size: 32 })
-                        : selected.initials}
-                    </strong>
-                  )}
-                </span>
-                <div>
-                  <p>{sectors.find((s) => s.id === selected.sector)?.name}</p>
-                  <h3>{selected.name}</h3>
-                  <span>{selected.subtitle}</span>
+            <section
+              className={'detail-panel' + (selected.model === 'hospital' ? ' health-detail' : '')}
+              aria-label={selected.name}
+            >
+              <div className="detail-panel-top">
+                <button
+                  className="detail-close icon-btn"
+                  aria-label={isPublicService(selected) ? 'Fechar serviço' : 'Fechar empresa'}
+                  onClick={reset}
+                >
+                  <X size={20} />
+                </button>
+                <div className="detail-header">
+                  <span className="detail-logo">
+                    {selected.logo ? (
+                      <img src={logoUrl(selected)} alt={'Logo da ' + selected.name} />
+                    ) : (
+                      <strong className="logo-initials" style={{ color: selected.color }}>
+                        {isPublicService(selected)
+                          ? React.createElement(establishmentIcon(selected), { size: 32 })
+                          : selected.initials}
+                      </strong>
+                    )}
+                  </span>
+                  <div>
+                    <p>{sectors.find((s) => s.id === selected.sector)?.name}</p>
+                    <h3>{selected.name}</h3>
+                    <span>{selected.subtitle}</span>
+                  </div>
                 </div>
               </div>
-              <p className="description">{selected.description}</p>
-              {selected.url ? (
-                <a
-                  href={selected.url}
-                  onClick={() =>
-                    isPublicService(selected)
-                      ? track('public_service_website_click', { service_id: selected.id })
-                      : track('company_website_click', {
-                          company_id: selected.id,
-                          sector_id: selected.sector,
-                        })
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                  className="visit-site"
-                >
-                  {isPublicService(selected) ? 'Acessar site oficial' : 'Visitar website'}{' '}
-                  <ExternalLink size={17} />
-                </a>
-              ) : (
-                <div className="website-pending">
-                  <Info size={16} /> Website em desenvolvimento
-                </div>
-              )}
-              {selected.whatsapp && (
-                <a
-                  href={companyContact(selected)}
-                  onClick={() =>
-                    isPublicService(selected)
-                      ? track('public_service_whatsapp_click', { service_id: selected.id })
-                      : track('company_whatsapp_click', {
-                          company_id: selected.id,
-                          sector_id: selected.sector,
-                        })
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                  className="visit-whatsapp"
-                >
-                  <MessageCircle size={18} />
-                  {selected.id === 'prefeitura' ? 'WhatsApp da Ouvidoria' : 'WhatsApp'}
-                </a>
-              )}
-              <button
-                className="share-entity"
-                type="button"
-                onClick={() => void shareEntity(selected)}
-              >
-                <Share2 size={16} aria-hidden="true" /> Compartilhar link
-              </button>
-              <div className="share-feedback" role="status">
-                {shareStatus.startsWith('https://') ? (
-                  <input
-                    aria-label="Link para compartilhar"
-                    value={shareStatus}
-                    readOnly
-                    onFocus={(e) => e.target.select()}
-                  />
+              <div className="detail-panel-content">
+                <p className="description">{selected.description}</p>
+                {selected.model === 'hospital' ? (
+                  <HealthPanel hospital={selected} />
                 ) : (
-                  shareStatus
+                  <>
+                    {selected.url ? (
+                      <a
+                        href={selected.url}
+                        onClick={() =>
+                          isPublicService(selected)
+                            ? track('public_service_website_click', { service_id: selected.id })
+                            : track('company_website_click', {
+                                company_id: selected.id,
+                                sector_id: selected.sector,
+                              })
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="visit-site"
+                      >
+                        {isPublicService(selected) ? 'Acessar site oficial' : 'Visitar website'}{' '}
+                        <ExternalLink size={17} />
+                      </a>
+                    ) : (
+                      <div className="website-pending">
+                        <Info size={16} /> Website em desenvolvimento
+                      </div>
+                    )}
+                    {selected.whatsapp && (
+                      <a
+                        href={companyContact(selected)}
+                        onClick={() =>
+                          isPublicService(selected)
+                            ? track('public_service_whatsapp_click', { service_id: selected.id })
+                            : track('company_whatsapp_click', {
+                                company_id: selected.id,
+                                sector_id: selected.sector,
+                              })
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="visit-whatsapp"
+                      >
+                        <MessageCircle size={18} />
+                        {selected.id === 'prefeitura' ? 'WhatsApp da Ouvidoria' : 'WhatsApp'}
+                      </a>
+                    )}
+                  </>
                 )}
+                <button
+                  className="share-entity"
+                  type="button"
+                  onClick={() => void shareEntity(selected)}
+                >
+                  <Share2 size={16} aria-hidden="true" /> Compartilhar link
+                </button>
+                <div className="share-feedback" role="status">
+                  {shareStatus.startsWith('https://') ? (
+                    <input
+                      aria-label="Link para compartilhar"
+                      value={shareStatus}
+                      readOnly
+                      onFocus={(e) => e.target.select()}
+                    />
+                  ) : (
+                    shareStatus
+                  )}
+                </div>
+                <button className="return-map" onClick={reset}>
+                  Voltar à visão geral
+                </button>
               </div>
-              <button className="return-map" onClick={reset}>
-                Voltar à visão geral
-              </button>
             </section>
           )}
           {selectedTaxi && (

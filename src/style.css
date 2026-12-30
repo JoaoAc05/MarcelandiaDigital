@@ -2571,3 +2571,209 @@ button:disabled {
   outline-color: #dce8ac;
   box-shadow: 0 0 0 4px #213e32;
 }
+
+/* The hospital is a health directory, not a commercial listing. */
+.health-detail {
+  width: min(390px, calc(100% - 110px));
+  max-height: min(76dvh, calc(100% - 96px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.health-detail .detail-panel-top {
+  flex: 0 0 auto;
+}
+.health-detail .detail-panel-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #74968b #18332e;
+  scrollbar-width: thin;
+}
+.health-detail .description {
+  margin: 12px 0;
+}
+.health-directory {
+  display: grid;
+  gap: 10px;
+}
+.health-section {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #597c72;
+  border-radius: 11px;
+  background: #24423c;
+  padding: 12px;
+}
+.health-duty {
+  background: #244a44;
+  border-color: #79a99b;
+}
+.health-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.health-icon {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 8px;
+  background: #d2e9dc;
+  color: #205d51;
+  flex-shrink: 0;
+}
+.health-section-heading h4 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+  color: #f4f9f3;
+}
+.health-section-heading div > span {
+  font-size: 11px;
+  color: #c0d6cc;
+}
+.health-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #193832;
+  border: 1px solid #75978a;
+  border-radius: 9px;
+  padding: 10px;
+  color: #e2eee5;
+}
+.health-status > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #dfce9f;
+}
+.health-status strong,
+.health-status span,
+.health-status small {
+  display: block;
+}
+.health-status strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.health-status span,
+.health-status small {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.health-status-active {
+  display: block;
+  border-color: #b4d4a5;
+  background: #193b33;
+}
+.health-status-active span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #d2edb7;
+}
+.health-actions {
+  display: grid;
+  gap: 7px;
+}
+.health-link,
+.health-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid #91b4a4;
+  border-radius: 8px;
+  padding: 8px 9px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #eff8ec;
+  background: #31594b;
+  text-align: center;
+  text-decoration: none;
+}
+.health-link svg,
+.health-details summary svg {
+  flex-shrink: 0;
+}
+.health-link:not(:disabled):hover,
+.health-details summary:hover {
+  background: #406b5b;
+}
+.health-link-primary:not(:disabled) {
+  background: #c7dfa4;
+  color: #233b2f;
+  border-color: #c7dfa4;
+}
+.health-link-primary:not(:disabled):hover {
+  background: #def0c1;
+}
+.health-link:disabled {
+  background: #29463f;
+  color: #c0cdc4;
+  border: 1px dashed #66877b;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.health-muted,
+.health-source,
+.health-address {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #cbdcd1;
+  overflow-wrap: anywhere;
+}
+.health-source a {
+  text-decoration: underline;
+  color: #d9edbd;
+}
+.health-address {
+  font-size: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.health-address svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.health-details summary {
+  cursor: pointer;
+  list-style: none;
+  justify-content: space-between;
+}
+.health-details summary::-webkit-details-marker {
+  display: none;
+}
+.health-details[open] summary svg {
+  transform: rotate(180deg);
+}
+.health-details-body {
+  display: grid;
+  gap: 7px;
+  padding: 9px 0 1px;
+}
+@media (max-width: 760px) {
+  .health-detail {
+    width: auto;
+    max-height: min(74dvh, calc(100% - 86px));
+  }
+  .health-link,
+  .health-details summary {
+    min-height: 44px;
+  }
+}
+@media (max-height: 500px) and (max-width: 900px) {
+  .health-detail {
+    width: min(350px, 65vw);
+    max-height: 70dvh;
+  }
+}
