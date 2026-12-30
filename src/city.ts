@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { StableCamera } from './camera';
+import { adImagePath, drawCompanyAd } from './advertising-art';
 import {
   companies,
   commercialCompanies,
@@ -9,7 +10,6 @@ import {
   closedPlots,
   cityBounds,
   config,
-  logoUrl,
   type Company,
   type Plot,
   type Taxi,
@@ -1150,42 +1150,43 @@ function adTexture(slide: Slide, changed: () => void, banner = false) {
   const text = company?.name ?? ('text' in slide ? slide.text : 'Marcelândia Digital'),
     sub = company ? '' : 'subtitle' in slide ? slide.subtitle || '' : '',
     bg = company ? '#ffffff' : 'color' in slide ? slide.color || '#315a47' : '#315a47',
-    fg = company ? company.color : '#fff5da';
+    fg = '#fff5da';
   function base() {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    if (banner) {
+    if (banner && !company) {
       ctx.fillStyle = '#b6c7a4';
       ctx.fillRect(0, 0, W, 8);
       ctx.fillRect(0, H - 8, W, 8);
     }
   }
   base();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = fg;
-  ctx.font = '800 ' + Math.round(H * (sub ? 0.36 : 0.46)) + 'px Arial';
-  ctx.fillText(text.toUpperCase(), W / 2, sub ? H * 0.4 : H * 0.5, W * 0.92);
-  if (sub) {
-    ctx.font = '600 ' + Math.round(H * 0.18) + 'px Arial';
-    ctx.fillText(sub.toUpperCase(), W / 2, H * 0.75, W * 0.92);
+  if (company) drawCompanyAd(ctx, W, H, company);
+  else {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = fg;
+    ctx.font = '800 ' + Math.round(H * (sub ? 0.36 : 0.46)) + 'px Arial';
+    ctx.fillText(text.toUpperCase(), W / 2, sub ? H * 0.4 : H * 0.5, W * 0.92);
+    if (sub) {
+      ctx.font = '600 ' + Math.round(H * 0.18) + 'px Arial';
+      ctx.fillText(sub.toUpperCase(), W / 2, H * 0.75, W * 0.92);
+    }
   }
   const t = new THREE.CanvasTexture(cn);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  if (company?.logo) {
+  const imagePath = company && adImagePath(company);
+  if (company && imagePath) {
     const img = new Image();
     img.onload = () => {
       base();
-      const scale = Math.min((W - 65) / img.naturalWidth, (H - 24) / img.naturalHeight),
-        w = img.naturalWidth * scale,
-        h = img.naturalHeight * scale;
-      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      drawCompanyAd(ctx, W, H, company, img);
       invalidateTexture(cn);
       t.needsUpdate = true;
       changed();
     };
-    img.src = logoUrl(company)!;
+    img.src = import.meta.env.BASE_URL + imagePath;
   }
   return t;
 }

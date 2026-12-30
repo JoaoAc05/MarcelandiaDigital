@@ -16,8 +16,9 @@ const load = () => JSON.parse(fs.readFileSync(file, 'utf8'));
 function check(config) {
   validateConfig(config);
   for (const c of config.companies)
-    if (c.logo && !fs.existsSync(path.join(root, 'public', c.logo)))
-      throw Error('Logo não encontrado em public/' + c.logo);
+    for (const asset of [c.logo, c.adBrand?.mark?.src])
+      if (asset && !fs.existsSync(path.join(root, 'public', asset)))
+        throw Error('Logo não encontrado em public/' + asset);
   return compileCity(config);
 }
 function save(config) {
@@ -198,6 +199,16 @@ async function editCompany(config) {
     old?.logo || '-',
   );
   if (logo !== '-') c.logo = logo;
+  // Keep curated advertising artwork when editing unrelated company fields.
+  if (old?.adBrand) {
+    c.adBrand = structuredClone(old.adBrand);
+    // The old crop is tied to the old catalog image. Remove stale coordinates
+    // only when replacing the source image; keep an independent mark untouched.
+    if (!c.adBrand.mark?.src && old.logo !== c.logo) {
+      if (c.logo && c.adBrand.mark) delete c.adBrand.mark.crop;
+      else delete c.adBrand.mark;
+    }
+  }
   c.rotationDeg = await numeric('Rotação em graus', old?.rotationDeg || 0);
   if (old) config.companies.splice(config.companies.indexOf(old), 1, c);
   else config.companies.push(c);

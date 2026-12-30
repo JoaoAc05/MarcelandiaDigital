@@ -104,7 +104,15 @@
       "logo": "brands/orcontec.webp",
       "lot": "B02",
       "model": "office",
-      "whatsapp": "5566996649762"
+      "whatsapp": "5566996649762",
+      "adBrand": {
+        "wordmark": "ORCONTEC",
+        "color": "#075A39",
+        "font": "italic",
+        "mark": {
+          "crop": [0, 0, 472, 432]
+        }
+      }
     },
     {
       "id": "decor",
@@ -130,7 +138,16 @@
       "logo": "brands/serigraff.jpg",
       "lot": "A02",
       "model": "apparel",
-      "whatsapp": "5566999511056"
+      "whatsapp": "5566999511056",
+      "adBrand": {
+        "wordmark": "SERIGRAFF",
+        "color": "#202020",
+        "font": "sans",
+        "mark": {
+          "crop": [36, 13, 78, 78],
+          "circle": true
+        }
+      }
     },
     {
       "id": "doce",
@@ -143,7 +160,12 @@
       "logo": "brands/doce.webp",
       "lot": "A03",
       "model": "confectionery",
-      "whatsapp": "5566996124820"
+      "whatsapp": "5566996124820",
+      "adBrand": {
+        "wordmark": "Doce Sabor",
+        "color": "#A51A20",
+        "font": "serif"
+      }
     },
     {
       "id": "prefeitura",

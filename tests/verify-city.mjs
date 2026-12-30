@@ -31,6 +31,70 @@ import {
   whatsappLink,
 } from '../src/city-config.ts';
 import { StableCamera } from '../src/camera.ts';
+import {
+  adImagePath,
+  adTextColor,
+  containArtwork,
+  drawCompanyAd,
+  whiteContrast,
+} from '../src/advertising-art.ts';
+// Campaign artwork can differ from the catalog without modifying the company logo.
+for (const company of commercialCompanies) {
+  assert.ok(whiteContrast(adTextColor(company)) >= 5, company.name + ' ad contrast');
+  if (company.adBrand?.mark) assert.ok(adImagePath(company));
+}
+for (const [width, height] of [
+  [768, 320],
+  [1024, 208],
+]) {
+  const fit = containArtwork(491, 109, { x: 20, y: 20, w: width - 40, h: height - 40 });
+  assert.ok(fit.x >= 20 && fit.y >= 20 && fit.x + fit.w <= width - 20 + 0.001);
+  assert.ok(fit.y + fit.h <= height - 20 + 0.001);
+  assert.ok(Math.abs(fit.w / fit.h - 491 / 109) < 0.001);
+  // Exercise the two advertising sizes, including the text fallback and the
+  // lockup of a future square logo. The canvas mock checks actual drawing bounds.
+  for (const company of commercialCompanies) {
+    for (const image of [undefined, { naturalWidth: 150, naturalHeight: 150 }]) {
+      const draws = [];
+      const mock = {
+        font: '',
+        save() {},
+        restore() {},
+        beginPath() {},
+        arc() {},
+        clip() {},
+        measureText(text) {
+          const size = Number(/([\d.]+)px/.exec(this.font)[1]);
+          return {
+            width: text.length * size * 0.6,
+            actualBoundingBoxAscent: size * 0.72,
+            actualBoundingBoxDescent: size * 0.18,
+          };
+        },
+        drawImage(...args) {
+          const [x, y, w, h] = args.slice(-4);
+          assert.ok(x >= 0 && y >= 0 && x + w <= width && y + h <= height);
+        },
+        fillText(text, x, y) {
+          const measured = this.measureText(text);
+          assert.ok(x >= 0 && x + measured.width <= width && y <= height);
+          draws.push(text);
+        },
+      };
+      drawCompanyAd(mock, width, height, company, image);
+      assert.deepEqual(draws, [company.adBrand?.wordmark || company.name]);
+    }
+  }
+}
+const badBrand = structuredClone(config);
+badBrand.companies[0].adBrand = {
+  wordmark: 'Teste',
+  color: '#123456',
+  font: 'sans',
+  mark: { src: 'brands/test.png', crop: [-1, 0, 20, 20] },
+};
+assert.throws(() => compileCity(badBrand), /Identidade publicitária inválida/);
+
 // Public-service policy is independent of the commercial tour and campaigns.
 assert.equal(commercialCompanies.length + publicServices.length, companies.length);
 assert.ok(commercialCompanies.every((c) => c.kind !== 'public-service'));

@@ -166,3 +166,26 @@ O último comando usa exclusivamente um servidor HTTP temporário em loopback
 (127.0.0.1), com 300 visitantes simulados. Ele não acessa o domínio público,
 não executa JavaScript em navegadores e não gera eventos no Analytics.
 Confira também `docs/INFRAESTRUTURA.md` e `docs/INDICADORES.md`.
+
+## Identidades para outdoor e avião
+
+Anúncios de empresas usam fundo branco. O campo `logo` mantém a imagem original da
+ficha. Por padrão, logos horizontais são encaixadas sem deformação; logos
+quadradas ganham o nome da empresa ao lado. Para personalizar a composição
+publicitária sem afetar o catálogo, defina `adBrand` na empresa em
+`config/city.json`.
+
+- `wordmark`: nome exibido com letras grandes.
+- `color`: cor da letra (prefira cores escuras de alto contraste).
+- `font`: `sans`, `serif` ou `italic`.
+- `mark.src` (opcional): arquivo local em `brands/` usado apenas nos anúncios.
+  Se omitido, usa a logo original.
+- `mark.crop` (opcional): recorte em pixels `[x, y, largura, altura]` da
+  imagem de origem, para aproveitar somente o símbolo.
+- `mark.circle` (opcional): enquadra o símbolo em círculo.
+- Sem `mark`, o anúncio usa apenas o nome.
+
+A mesma configuração é redimensionada de forma independente para o outdoor e a
+faixa do avião, respeitando a proporção de cada superfície. Se a imagem não
+carregar, o anúncio continua exibindo o nome com contraste alto. A edição
+normal pelo gerenciador preserva a identidade publicitária existente.

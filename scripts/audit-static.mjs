@@ -55,7 +55,12 @@ for (const path of paths) {
 for (const c of companies) assert.ok(sitemap.includes(entityUrl(c)));
 const assets = [...contents.keys()].filter((key) => key.startsWith('/assets/'));
 const images = new Set(['/favicon.svg', '/brands/brasao-marcelandia.webp']);
-for (const c of companies) if (c.logo) images.add('/' + c.logo);
+for (const c of companies)
+  for (const image of [c.logo, c.adBrand?.mark?.src])
+    if (image) {
+      assert.ok(contents.has('/' + image), 'Missing brand artwork: ' + image);
+      images.add('/' + image);
+    }
 const resources = [...assets, ...images].filter((path) => contents.has(path));
 const cold = ['/index.html', ...resources];
 const bytes = cold.reduce((sum, key) => sum + contents.get(key).bytes.length, 0);

@@ -46,6 +46,16 @@ export type Taxi = {
   routeOffset: number;
 };
 export const environmentModels: EnvironmentModel[] = ['plaza', 'park', 'garden', 'playground'];
+export type AdBrand = {
+  wordmark: string;
+  color: string;
+  font: 'sans' | 'serif' | 'italic';
+  mark?: {
+    src?: string;
+    crop?: [number, number, number, number];
+    circle?: boolean;
+  };
+};
 export type CompanyInput = {
   id: string;
   name: string;
@@ -58,6 +68,7 @@ export type CompanyInput = {
   lot: string;
   model: Model;
   logo?: string;
+  adBrand?: AdBrand;
   rotationDeg?: number;
   kind?: 'commercial' | 'public-service';
 };
@@ -155,6 +166,32 @@ const legacyEnvironments: EnvironmentInput[] = [
 const environmentInputs = (c: CityConfig) => c.environments ?? legacyEnvironments;
 const isActiveEnvironment = (e: EnvironmentInput) => e.enabled;
 
+const localBrandPath = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^brands\/[a-zA-Z0-9_./-]+\.(svg|png|webp|jpe?g|avif)$/i.test(value) &&
+  !value.includes('..');
+export function validAdBrand(value: unknown): value is AdBrand {
+  if (
+    !isRecord(value) ||
+    typeof value.wordmark !== 'string' ||
+    !value.wordmark.trim() ||
+    value.wordmark.length > 80 ||
+    !hex(value.color) ||
+    !['sans', 'serif', 'italic'].includes(String(value.font))
+  )
+    return false;
+  if (value.mark === undefined) return true;
+  if (!isRecord(value.mark)) return false;
+  const mark = value.mark;
+  return (
+    (mark.src === undefined || localBrandPath(mark.src)) &&
+    (mark.circle === undefined || typeof mark.circle === 'boolean') &&
+    (mark.crop === undefined ||
+      (Array.isArray(mark.crop) &&
+        mark.crop.length === 4 &&
+        mark.crop.every((v, i) => Number.isInteger(v) && v >= (i < 2 ? 0 : 1))))
+  );
+}
 export function validateConfig(value: unknown): asserts value is CityConfig {
   const errors: string[] = [];
   const check = (ok: unknown, message: string) => {
@@ -245,11 +282,13 @@ export function validateConfig(value: unknown): asserts value is CityConfig {
       'WhatsApp inválido (somente dígitos, com DDI): ' + b.id,
     );
     check(
-      b.logo === undefined ||
-        (typeof b.logo === 'string' &&
-          /^brands\/[a-zA-Z0-9_./-]+\.(svg|png|webp|jpe?g|avif)$/i.test(b.logo) &&
-          !b.logo.includes('..')),
+      b.logo === undefined || localBrandPath(b.logo),
       'Logo deve ser um arquivo local em brands/: ' + b.id,
+    );
+    check(
+      b.adBrand === undefined ||
+        (validAdBrand(b.adBrand) && (!b.adBrand.mark || !!(b.adBrand.mark.src || b.logo))),
+      'Identidade publicitária inválida: ' + b.id,
     );
     check(
       b.rotationDeg === undefined || number(b.rotationDeg, -360, 360),
