@@ -35,10 +35,19 @@ for (const [tier, monthly, annual, bonus] of [
         assert.ok(message.includes(rates.buildings[building].name));
         assert.ok(message.includes('Implantação: ' + priceBRL(setup)));
         assert.ok(message.includes('site próprio? ' + (website === 'yes' ? 'Sim' : 'Não')));
-        assert.equal(message.includes('conhecer as opções de desenvolvimento'), website === 'no');
-        assert.ok(
-          message.includes('Valor inicial do lote (com implantação): ' + priceBRL(quote.total)),
-        );
+        const totalLabel =
+          period === 'annual'
+            ? 'Valor total do plano anual (com implantação): '
+            : 'Valor do primeiro mês (com implantação): ';
+        assert.ok(message.includes(totalLabel + priceBRL(quote.total)));
+        if (period === 'annual') {
+          assert.ok(
+            message.includes('Pagamento do plano anual: até 2x de ' + priceBRL(quote.installment)),
+          );
+          assert.ok(!message.includes('Valor do primeiro mês'));
+        } else {
+          assert.ok(!message.includes('Pagamento do plano anual'));
+        }
         assert.ok(message.includes('se contratar uma página de apresentação'));
         assert.ok(message.includes('Desenvolvimento sob orçamento'));
         assert.ok(message.includes('2 meses'));

@@ -61,7 +61,9 @@ export function lotQuoteMessage(
     'Implantação: ' + priceBRL(quote.setup),
     'Minha empresa já tem um site próprio? ' + (website === 'yes' ? 'Sim' : 'Não'),
     '',
-    'Valor do primeiro mês (com implantação): ' + priceBRL(quote.total),
+    (period === 'annual'
+      ? 'Valor total do plano anual (com implantação): '
+      : 'Valor do primeiro mês (com implantação): ') + priceBRL(quote.total),
     ...(quote.waiverAvailable
       ? [
           'Promoção: implantação grátis se contratar uma página de apresentação junto ao lote. Desenvolvimento sob orçamento.',
