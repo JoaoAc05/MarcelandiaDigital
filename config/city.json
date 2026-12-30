@@ -116,16 +116,16 @@
     },
     {
       "id": "decor",
-      "name": "Decor Colors",
+      "name": "Decor Design",
       "sector": "construcao",
       "subtitle": "Tintas e acabamentos",
       "description": "Cores, revestimentos e soluções decorativas para transformar ambientes.",
-      "url": "https://joaoac05.github.io/DecorColors/",
+      "url": "https://joaoac05.github.io/DecorDesign/",
       "color": "#dbb65e",
-      "logo": "brands/decor.png",
+      "logo": "brands/decor-design.svg",
       "lot": "B03",
       "model": "paints",
-      "whatsapp": "5566999064143"
+      "whatsapp": "5566999448689"
     },
     {
       "id": "serigraff",
