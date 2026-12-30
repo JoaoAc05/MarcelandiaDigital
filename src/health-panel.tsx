@@ -21,7 +21,7 @@ import {
   type ContactDetails,
 } from './health-policy';
 import { emergencyContactsFor } from './emergency';
-import { EmergencyContacts } from './emergency-contacts';
+import { EmergencyCall, EmergencyContacts } from './emergency-contacts';
 import type { Company } from './city-config';
 import { track } from './analytics';
 import type { HealthAction } from './analytics-policy';
@@ -176,13 +176,9 @@ export function HealthPanel({ hospital }: { hospital: Company }) {
             <MessageCircle size={17} aria-hidden="true" /> WhatsApp do hospital
           </HealthLink>
         )}
-        <a className="emergency-call" href="tel:192" aria-label="Ligar para SAMU, 192">
+        <EmergencyCall className="emergency-call" href="tel:192" ariaLabel="Ligar para SAMU, 192">
           <Phone size={20} aria-hidden="true" /> <span>SAMU</span> <strong>192</strong>
-        </a>
-        <p className="health-muted">
-          Número nacional nas áreas atendidas pelo SAMU. A cobertura em Marcelândia não foi
-          confirmada.
-        </p>
+        </EmergencyCall>
         <EmergencyContacts contacts={emergencyContactsFor('ambulance')} />
         <Contacts contact={health.hospital} kind="hospital" />
       </section>

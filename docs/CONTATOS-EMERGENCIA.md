@@ -1,6 +1,6 @@
 # Contatos de emergência e saúde
 
-Os contatos complementares são mantidos em `config/emergency.json`, compartilhado pelos veículos e pela central de saúde. Cada contato informa a categoria, telefone em formato internacional, finalidade, fonte pública e data de consulta. Os números nacionais 192 (SAMU, nas áreas atendidas), 190 (Polícia Militar) e 193 (Corpo de Bombeiros) permanecem em destaque. Os modelos 3D são ilustrativos, não representam a posição ou a disponibilidade real dos veículos.
+Os contatos complementares são mantidos em `config/emergency.json`, compartilhado pelos veículos e pela central de saúde. Cada contato informa a categoria, telefone em formato internacional, finalidade, fonte pública e data de consulta. Os números nacionais 192 (SAMU), 190 (Polícia Militar) e 193 (Corpo de Bombeiros) permanecem em destaque. Os modelos 3D são ilustrativos, não representam a posição ou a disponibilidade real dos veículos.
 
 ## Verificação em 30/12/2026
 
@@ -10,4 +10,4 @@ Os contatos complementares são mantidos em `config/emergency.json`, compartilha
 - Bombeiros: (66) 3541-4521 consta no [portal do CBMMT](https://www.bombeiros.mt.gov.br/saiba-onde-protocolizar-o-seu-pedido) para protocolo na unidade regional de Colíder; não confundir com despacho de viatura.
 - Secretaria de Saúde: (66) 3536-2450, [Portal da Transparência](https://transparencia.marcelandia.mt.gov.br/Telefones/4/), expediente informado de 7h a 11h e 13h a 17h.
 
-Os números públicos foram conferidos em fontes oficiais, não por ligação. Confirme com as instituições a disponibilidade e as alterações antes de apresentar números adicionais como linhas de emergência. Não foi confirmada cobertura local do SAMU nem telefone direto de ambulância. O cadastro municipal de UBS não apresentava registros na consulta; os links de UBS e de plantão farmacêutico permanecem preparados em `config/health.json`, aguardando dados confiáveis. Os telefones do hospital aparecem na central através de `config/emergency.json`, portanto não é necessário duplicá-los em `health.json`.
+Os números públicos foram conferidos em fontes oficiais, não por ligação. Confirme com as instituições a disponibilidade e as alterações antes de apresentar números adicionais como linhas de emergência. Os contatos institucionais não são números diretos de despacho de ambulância. O cadastro municipal de UBS não apresentava registros na consulta; os links de UBS e de plantão farmacêutico permanecem preparados em `config/health.json`, aguardando dados confiáveis. Os telefones do hospital aparecem na central através de `config/emergency.json`, portanto não é necessário duplicá-los em `health.json`.

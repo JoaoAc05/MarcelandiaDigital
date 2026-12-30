@@ -1230,7 +1230,7 @@ button:disabled {
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 2px 8px #234a3520;
-  z-index: 0;
+  z-index: 1;
 }
 .plot-label:hover,
 .plot-label.selected {
@@ -1248,7 +1248,7 @@ button:disabled {
   color: #1e392e;
 }
 .building-label {
-  z-index: 1;
+  z-index: 3;
 }
 .lot-overview {
   display: flex;
@@ -1875,8 +1875,11 @@ button:disabled {
   pointer-events: auto;
   background: transparent;
   color: var(--brand);
-  z-index: 1;
+  z-index: 2;
   touch-action: manipulation;
+}
+.compact-map-pin.vehicle-pin {
+  z-index: 0;
 }
 .compact-map-pin:disabled {
   display: none;
@@ -1933,34 +1936,6 @@ button:disabled {
     bottom: 130px;
   }
 }
-.label-leaders {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.label-leaders span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 1px;
-  transform-origin: 0 50%;
-  background: #284e43;
-  visibility: hidden;
-  opacity: 0.72;
-  box-shadow: 0 0 1px #edf5e2;
-}
-.label-leaders .public-leader {
-  background: #225b73;
-}
-.night .label-leaders span {
-  background: #d1e8ce;
-  box-shadow: none;
-}
-.night .label-leaders .public-leader {
-  background: #a4dce8;
-}
-
 /* v0.7 — municipal flag and compact, explicitly collapsible public directory */
 .sidebar-brand .municipal-emblem {
   width: 42px;
@@ -2107,7 +2082,7 @@ button:disabled {
   color: #48380e;
   border: 1px solid #a88129;
   box-shadow: 0 3px 8px #33260d40;
-  z-index: 1;
+  z-index: 0;
 }
 .taxi-label:after {
   width: 6px;
@@ -2129,9 +2104,6 @@ button:disabled {
 .taxi-label svg {
   display: block;
   flex: none;
-}
-.taxi-leader {
-  background: #b0944e !important;
 }
 .taxi-detail-icon {
   --brand: #e3ba59;
@@ -2803,12 +2775,13 @@ button:disabled {
 }
 .emergency-call {
   display: flex;
+  width: 100%;
   align-items: center;
   justify-content: center;
   gap: 9px;
   min-height: 54px;
   padding: 10px 14px;
-  margin: 12px 0;
+  margin: 8px 0;
   border-radius: 10px;
   color: #fff;
   background: #9c2734;
@@ -2826,8 +2799,8 @@ button:disabled {
 }
 .emergency-note {
   font-size: 12px;
-  line-height: 1.5;
-  margin: 10px 0;
+  line-height: 1.4;
+  margin: 5px 0;
 }
 
 .local-emergency-contacts {
@@ -2841,8 +2814,8 @@ button:disabled {
 }
 .local-emergency-contact {
   display: grid;
-  gap: 6px;
-  padding: 10px;
+  gap: 4px;
+  padding: 8px;
   border-radius: 8px;
   border: 1px solid #719586;
   background: #29473e;
@@ -2868,4 +2841,68 @@ button:disabled {
   max-height: min(76dvh, calc(100% - 110px));
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Accessible native modal stays above all map controls; the dialer is only opened by confirmation. */
+.emergency-warning {
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #bf8e60;
+  border-radius: 14px;
+  background: #203a33;
+  color: #f4f7ef;
+  box-shadow: 0 12px 40px #10231d80;
+}
+.emergency-warning::backdrop {
+  background: #10231dc4;
+}
+.emergency-warning h3 {
+  margin: 0 0 8px;
+  color: #ffdc9d;
+  font-size: 20px;
+}
+.emergency-warning p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.emergency-warning-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.emergency-warning-actions button,
+.emergency-warning-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+  color: #eaf1e9;
+  background: #36554a;
+}
+.emergency-warning-actions a {
+  color: #fff;
+  background: #9c2734;
+}
+.local-emergency-sources {
+  font-size: 11px;
+  color: #d9edbd;
+}
+.local-emergency-sources summary {
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+}
+.local-emergency-sources a {
+  display: block;
+  margin-top: 5px;
 }

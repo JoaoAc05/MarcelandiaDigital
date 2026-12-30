@@ -73,7 +73,7 @@ import { entityPath, entityUrl, sharedEntity } from './seo-policy';
 import { Privacy } from './privacy';
 import { LotOffer } from './lot-offer';
 import { HealthPanel } from './health-panel';
-import { EmergencyContacts } from './emergency-contacts';
+import { EmergencyCall, EmergencyContacts } from './emergency-contacts';
 import {
   isNightAt,
   NAVIGATION_IDLE_MS,
@@ -81,8 +81,7 @@ import {
   sectorIncludes,
   showCompactPin,
   allowMobileNames,
-  placeMapMarker,
-  type MapRect,
+  mapMarkerTransform,
 } from './experience-policy';
 import './style.css';
 const icons: Record<string, typeof Landmark> = {
@@ -225,12 +224,10 @@ function App() {
     }
   }
   const stage = useRef<HTMLDivElement>(null),
-    mapStage = useRef<HTMLElement>(null),
     navigation = useRef<HTMLDivElement>(null),
     api = useRef<CityAPI | null>(null),
     labels = useRef<Record<string, HTMLButtonElement | null>>({}),
     pins = useRef<Record<string, HTMLButtonElement | null>>({}),
-    leaders = useRef<Record<string, HTMLSpanElement | null>>({}),
     pickRef = useRef<(id: string) => void>(() => {});
   const tourIndex = useRef(0);
   const manualTheme = useRef(false);
@@ -364,123 +361,45 @@ function App() {
             node,
             (id) => pickRef.current(id),
             (positions) => {
-              const W = node.clientWidth,
-                H = node.clientHeight;
-              const bounds = node.getBoundingClientRect();
-              const occupied: MapRect[] = [];
-              // Real overlay rectangles prevent both visual collisions and accidental clicks.
-              const obstacles: MapRect[] = Array.from(
-                mapStage.current?.querySelectorAll<HTMLElement>(
-                  '.map-title, .scene-actions, .map-controls, .ambient-controls, .mobile-filters, .map-bottom .orientation, .detail-panel, .privacy-panel, .diagnostic-panel',
-                ) || [],
-              ).flatMap((overlay) => {
-                if (
-                  !overlay.getClientRects().length ||
-                  getComputedStyle(overlay).visibility === 'hidden'
-                )
-                  return [];
-                const r = overlay.getBoundingClientRect();
-                return [
-                  {
-                    left: r.left - bounds.left,
-                    top: r.top - bounds.top,
-                    right: r.right - bounds.left,
-                    bottom: r.bottom - bounds.top,
-                  },
-                ];
-              });
-              // Measure all sizes before writing transforms. Compact pins have their own stable size.
-              const measured = Object.entries(positions)
-                .flatMap(([id, p]) => {
-                  const el = labels.current[id],
-                    pin = pins.current[id];
-                  return el || pin
-                    ? [
-                        {
-                          id,
-                          p,
-                          el,
-                          pin,
-                          w: el?.offsetWidth ?? 0,
-                          h: el?.offsetHeight ?? 0,
-                          pw: pin?.offsetWidth ?? 0,
-                          ph: pin?.offsetHeight ?? 0,
-                        },
-                      ]
-                    : [];
-                })
-                .sort((a, b) => {
-                  const priority = (id: string) =>
-                    isEmergencyVehicle(id)
-                      ? -1
-                      : id.startsWith('plot-')
-                        ? 2
-                        : id.startsWith('taxi-')
-                          ? 1
-                          : 0;
-                  return priority(a.id) - priority(b.id) || a.p.y - b.p.y;
-                });
-              const compactMobile = W < 760 || matchMedia('(pointer: coarse)').matches;
-              const visibleEntities = measured.filter(
-                ({ id, p, el }) =>
+              const compactMobile =
+                node.clientWidth < 760 || matchMedia('(pointer: coarse)').matches;
+              const entries = Object.entries(positions);
+              const visibleBuildings = entries.filter(([id, p]) => {
+                const label = labels.current[id];
+                return (
                   !id.startsWith('plot-') &&
+                  !id.startsWith('taxi-') &&
                   !isEmergencyVehicle(id) &&
                   p.visible &&
-                  el &&
-                  !el.disabled,
-              ).length;
-              const allowNames = allowMobileNames(compactMobile, visibleEntities);
-              const updates = measured.map(({ id, p, el, pin, w, h, pw, ph }) => {
-                const label =
+                  label &&
+                  !label.disabled
+                );
+              }).length;
+              const allowNames = allowMobileNames(compactMobile, visibleBuildings);
+              // Projected anchors are stable: no collision offsets or menu-driven reflow.
+              for (const [id, p] of entries) {
+                const label = labels.current[id],
+                  pin = pins.current[id];
+                const showName =
                   p.visible &&
                   p.showName &&
-                  el &&
-                  !el.disabled &&
-                  (id.startsWith('plot-') || allowNames)
-                    ? placeMapMarker(p, w, h, W, H, obstacles, occupied)
-                    : null;
-                const marker =
-                  !label &&
+                  !!label &&
+                  !label.disabled &&
+                  (id.startsWith('plot-') || id.startsWith('taxi-') || allowNames);
+                const showPin =
+                  !showName &&
                   p.visible &&
                   p.showPin &&
-                  pin &&
+                  !!pin &&
                   !pin.disabled &&
-                  showCompactPin(id, latest.current.sector, !pin.disabled, compactMobile)
-                    ? placeMapMarker(p, pw, ph, W, H, obstacles, occupied, true)
-                    : null;
-                const placed = label || marker;
-                if (placed) occupied.push(placed.rect);
-                return { el, pin, label, marker, leader: leaders.current[id], anchor: p, placed };
-              });
-              for (const { el, pin, label, marker, leader, anchor, placed } of updates) {
-                for (const [button, point] of [
-                  [el, label],
-                  [pin, marker],
+                  showCompactPin(id, latest.current.sector, !pin.disabled, compactMobile);
+                for (const [button, visible] of [
+                  [label, showName],
+                  [pin, showPin],
                 ] as const) {
                   if (!button) continue;
-                  if (point)
-                    button.style.transform =
-                      'translate3d(' +
-                      Math.round(point.x) +
-                      'px,' +
-                      Math.round(point.y) +
-                      'px,0) translate(-50%,-100%)';
-                  button.style.visibility = point ? 'visible' : 'hidden';
-                }
-                if (leader) {
-                  const dx = placed ? placed.x - anchor.x : 0;
-                  const dy = placed ? placed.y - anchor.y : 0;
-                  const length = Math.hypot(dx, dy);
-                  leader.style.visibility = placed && length > 10 ? 'visible' : 'hidden';
-                  leader.style.width = Math.round(length) + 'px';
-                  leader.style.transform =
-                    'translate3d(' +
-                    Math.round(anchor.x) +
-                    'px,' +
-                    Math.round(anchor.y) +
-                    'px,0) rotate(' +
-                    Math.atan2(dy, dx) +
-                    'rad)';
+                  if (visible) button.style.transform = mapMarkerTransform(p);
+                  button.style.visibility = visible ? 'visible' : 'hidden';
                 }
               }
             },
@@ -577,16 +496,6 @@ function App() {
     fallback,
   ]);
   useEffect(() => {
-    const root = mapStage.current;
-    if (!root || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => api.current?.refreshLabels());
-    for (const overlay of root.querySelectorAll<HTMLElement>(
-      '.map-title, .scene-actions, .map-controls, .mobile-filters, .ambient-controls, .detail-panel, .privacy-panel',
-    ))
-      observer.observe(overlay);
-    return () => observer.disconnect();
-  }, [loading, fallback, selected, selectedPlot, selectedTaxi, selectedEmergency, privacyOpen]);
-  useEffect(() => {
     try {
       localStorage.setItem('md-visited', JSON.stringify(visited));
     } catch {}
@@ -654,6 +563,8 @@ function App() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Native dialogs handle Escape without resetting the selected service.
+        if (document.querySelector('dialog[open]')) return;
         if (privacyOpen) setPrivacyOpen(false);
         else if (mobileMenu) setMobileMenu(false);
         else reset();
@@ -1041,7 +952,6 @@ function App() {
         </aside>
         <main
           className="map-stage"
-          ref={mapStage}
           onPointerDownCapture={(e) => {
             const target = e.target as Element;
             if (
@@ -1169,35 +1079,6 @@ function App() {
             </div>
           </div>
           <div className="labels" aria-label="Estabelecimentos na cidade">
-            <div aria-hidden="true" className="label-leaders">
-              {companies.map((c) => (
-                <span
-                  key={c.id}
-                  ref={(el) => {
-                    leaders.current[c.id] = el;
-                  }}
-                  className={isPublicService(c) ? 'public-leader' : ''}
-                />
-              ))}
-              {taxis.map((t) => (
-                <span
-                  key={t.id}
-                  ref={(el) => {
-                    leaders.current[t.id] = el;
-                  }}
-                  className="taxi-leader"
-                />
-              ))}
-              {emergencyVehicles.map((e) => (
-                <span
-                  key={e.id}
-                  ref={(el) => {
-                    leaders.current[e.id] = el;
-                  }}
-                  className="public-leader"
-                />
-              ))}
-            </div>
             {companies.map((c) => (
               <button
                 key={c.id}
@@ -1266,14 +1147,16 @@ function App() {
                 {p.tier === 'premium' && <b aria-hidden="true">★</b>}
               </button>
             ))}
-            {[...companies, ...taxis, ...emergencyVehicles].map((entity) => (
+            {[...companies, ...emergencyVehicles].map((entity) => (
               <button
                 key={'pin-' + entity.id}
                 ref={(el) => {
                   pins.current[entity.id] = el;
                 }}
                 type="button"
-                className="compact-map-pin"
+                className={
+                  'compact-map-pin' + (isEmergencyVehicle(entity.id) ? ' vehicle-pin' : '')
+                }
                 aria-label={'Localizar ' + entity.name}
                 title={isEmergencyVehicle(entity.id) ? undefined : entity.name}
                 style={{ '--brand': entity.color } as React.CSSProperties}
@@ -1550,21 +1433,18 @@ function App() {
                     </div>
                   </div>
                   <p className="description">{selectedEmergency.description}</p>
-                  <a
+                  <EmergencyCall
                     className="emergency-call"
                     href={emergencyPhoneHref(selectedEmergency)}
-                    aria-label={
+                    ariaLabel={
                       'Ligar para ' + selectedEmergency.name + ', ' + selectedEmergency.phone
                     }
                   >
                     <Phone size={20} /> <span>Ligar para</span>{' '}
                     <strong>{selectedEmergency.phone}</strong>
-                  </a>
+                  </EmergencyCall>
                   <p className="emergency-note">
-                    {selectedEmergency.kind === 'ambulance' &&
-                      '192 é o número nacional do SAMU, nas áreas atendidas pelo serviço. A cobertura em Marcelândia não foi confirmada. '}
-                    Em caso de perigo real, informe sua localização ao atendente. O veículo no mapa
-                    é ilustrativo, não representa localização ou disponibilidade em tempo real.
+                    Veículo ilustrativo, sem localização em tempo real.
                   </p>
                   <EmergencyContacts contacts={emergencyContactsFor(selectedEmergency.kind)} />
                   <button className="return-map" onClick={reset}>

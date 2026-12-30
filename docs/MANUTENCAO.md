@@ -40,11 +40,12 @@ JavaScript/TypeScript, ponto e vírgula e quebra de linha LF.
 - Tema automático pelo horário local do navegador: dia das 06h às 17h59;
   noite das 18h às 05h59. O tema é atualizado enquanto a página estiver aberta,
   desde que o visitante não o tenha escolhido manualmente.
-- Os nomes dos estabelecimentos ficam ocultos em telas móveis ou estreitas
-  até o zoom 1.8. O nome de veículos exige esse nível de aproximação em qualquer
-  tamanho de tela. Ao selecionar um setor, os estabelecimentos correspondentes
-  usam um pin da cor da empresa quando o nome não puder ser mostrado. A posição
-  dos marcadores evita os controles e os painéis do mapa.
+- No celular, os nomes dos estabelecimentos e do táxi exigem zoom 3,4. O táxi
+  não tem pin colorido; o nome aparece a partir de zoom 1,8 no desktop.
+  Veículos de emergência mostram somente pins a partir de zoom 1,8 no desktop
+  e 2,5 no celular. Marcadores seguem as posições projetadas, sem deslocamento
+  por colisão com outros marcadores ou menus. Veículos ficam atrás dos
+  marcadores dos edifícios; menus e controles ficam acima de todos os marcadores.
 - No celular, os filtros ficam em uma faixa horizontal compacta na parte
   inferior. Selecionar novamente o setor ativo restaura Todos. Os serviços
   públicos também são escurecidos e desativados ao filtrar um setor comercial.
