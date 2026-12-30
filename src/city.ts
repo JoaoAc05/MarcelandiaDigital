@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { StableCamera } from './camera';
+import type { ExpressFactory } from './dev/express-train';
 import { adImagePath, drawCompanyAd } from './advertising-art';
 import {
   companies,
@@ -35,7 +36,13 @@ import {
   type SceneStats,
 } from './optimization';
 import { SoftwareRenderer, invalidateTexture } from './software';
-import { AnimationClock, showMapLabel, type MapLabelPosition } from './experience-policy';
+import {
+  AnimationClock,
+  showMapLabel,
+  showMapPin,
+  type MapLabelPosition,
+} from './experience-policy';
+import { emergencyVehicles, type EmergencyVehicle } from './emergency';
 const palette = {
   grass: 0x93b88d,
   grassDark: 0x597d64,
@@ -842,6 +849,176 @@ function taxiCar(p: THREE.Object3D, t: Taxi) {
   return g;
 }
 
+/** Original stylized Brazilian emergency fleet; no real-time locations or dispatch simulation. */
+function emergencyCar(p: THREE.Object3D, vehicle: EmergencyVehicle) {
+  const g = group(p);
+  g.userData.dynamic = true;
+  const fire = vehicle.kind === 'fire',
+    ambulance = vehicle.kind === 'ambulance',
+    police = vehicle.kind === 'police',
+    width = fire ? 3.15 : ambulance ? 2.85 : 2.55,
+    length = fire ? 7.1 : ambulance ? 6 : 5.2,
+    body = fire ? 0xc32838 : ambulance ? 0xf8f7ed : 0xc9d1d4,
+    stripe = fire ? 0xf0d262 : ambulance ? 0xdf6c28 : 0x2b4774,
+    tire = fire ? 0.57 : 0.49,
+    front = length / 2,
+    cabinZ = fire ? 2.25 : ambulance ? 1.5 : 0.45,
+    cabinTop = fire ? 3.0 : ambulance ? 3.05 : 2.28,
+    cabinDepth = fire ? 2.15 : ambulance ? 2.4 : 2.75,
+    windowY = cabinTop - 0.47,
+    dark = 0x27383e,
+    windows = 0x45677b;
+  box(g, 0, 0.8, 0, width, 0.75, length, body);
+  box(g, 0, 0.48, 0, width - 0.24, 0.23, length + 0.15, dark);
+  box(g, 0, (cabinTop + 1.1) / 2, cabinZ, width - 0.12, cabinTop - 1.1, cabinDepth, body);
+  box(g, 0, cabinTop, cabinZ, width - 0.1, 0.13, cabinDepth - 0.02, body);
+  const cabinFront = cabinZ + cabinDepth / 2,
+    cabinBack = cabinZ - cabinDepth / 2;
+  box(g, 0, windowY, cabinFront + 0.013, width - 0.33, 0.65, 0.035, windows, false);
+  box(g, 0, windowY, cabinFront + 0.036, 0.07, 0.65, 0.03, body, false);
+  for (const side of [-1, 1]) {
+    const sideX = side * (width / 2 - 0.04);
+    box(g, sideX, windowY, cabinZ + 0.04, 0.035, 0.64, cabinDepth - 0.48, windows, false);
+    box(g, sideX + side * 0.024, windowY, cabinZ, 0.035, 0.64, 0.07, body, false);
+    box(
+      g,
+      side * (width / 2 + 0.13),
+      windowY - 0.15,
+      cabinFront - 0.24,
+      0.23,
+      0.23,
+      0.22,
+      dark,
+      false,
+    );
+    box(g, side * (width / 2 + 0.015), 1.03, 0, 0.045, 0.25, length - 0.14, stripe, false);
+    for (const z of [-length * 0.32, length * 0.32]) {
+      const wheel = cyl(g, side * (width / 2 - 0.06), tire, z, tire, 0.36, dark, tire, 12);
+      wheel.rotation.z = Math.PI / 2;
+      const hub = cyl(
+        g,
+        side * (width / 2 + 0.135),
+        tire,
+        z,
+        tire * 0.51,
+        0.055,
+        0xc1c9c7,
+        tire * 0.51,
+        10,
+      );
+      hub.rotation.z = Math.PI / 2;
+    }
+    box(g, side * (width * 0.33), 1.0, front + 0.018, 0.48, 0.26, 0.07, whiteLight, false);
+    box(g, side * (width * 0.38), 1.02, -front - 0.018, 0.38, 0.3, 0.07, redLight, false);
+  }
+  box(g, 0, 0.9, front + 0.025, width * 0.54, 0.38, 0.09, dark);
+  if (ambulance) {
+    const rearDepth = length - cabinDepth - 0.55,
+      rearZ = -front + rearDepth / 2 + 0.06;
+    box(g, 0, 2.06, rearZ, width, 2.25, rearDepth, body);
+    box(g, 0, 3.23, rearZ, width - 0.08, 0.13, rearDepth - 0.05, body);
+    for (const side of [-1, 1]) {
+      box(g, side * (width / 2 + 0.016), 1.57, rearZ, 0.04, 0.31, rearDepth, stripe, false);
+      sign(
+        g,
+        'SAMU 192',
+        '',
+        side * (width / 2 + 0.044),
+        2.46,
+        rearZ,
+        rearDepth - 0.25,
+        0.59,
+        '#f8f7ed',
+        '#bd4422',
+        (side * Math.PI) / 2,
+      );
+      box(g, side * width * 0.25, 2.52, -front - 0.012, width * 0.34, 0.5, 0.035, windows, false);
+    }
+    box(g, 0, 2.03, -front - 0.023, 0.055, 1.65, 0.04, dark, false);
+    for (const side of [-1, 1])
+      box(g, side * 0.13, 1.87, -front - 0.052, 0.1, 0.25, 0.04, dark, false);
+    // Emergency medical symbol as an original geometric cross, in blue.
+    box(g, 0, 3.312, rearZ, 0.33, 0.025, 1.1, 0x326c9c, false);
+    box(g, 0, 3.313, rearZ, 1.05, 0.025, 0.34, 0x326c9c, false);
+  } else if (police) {
+    // Double-cab pickup, grey paint and navy identification, inspired by Brazilian PM fleets.
+    box(g, 0, 1.25, front - 0.55, width - 0.08, 0.32, 1.05, body);
+    box(g, 0, 1.08, -front + 0.75, width - 0.28, 0.16, 1.4, dark);
+    for (const side of [-1, 1]) {
+      box(g, side * (width / 2 - 0.12), 1.43, -front + 0.75, 0.16, 0.68, 1.42, body);
+      sign(
+        g,
+        'POLÍCIA',
+        '190',
+        side * (width / 2 + 0.018),
+        1.37,
+        cabinZ,
+        1.86,
+        0.46,
+        '#2b4774',
+        '#ffffff',
+        (side * Math.PI) / 2,
+      );
+    }
+    box(g, 0, 1.35, -front + 0.09, width - 0.08, 0.52, 0.16, body);
+    for (const side of [-1, 1]) box(g, side * 0.78, 1.61, cabinBack - 0.16, 0.11, 0.61, 0.11, dark);
+    box(g, 0, 1.91, cabinBack - 0.16, 1.66, 0.11, 0.11, dark);
+  } else {
+    const rearDepth = length - cabinDepth - 0.34,
+      rearZ = -front + rearDepth / 2 + 0.02;
+    box(g, 0, 2.03, rearZ, width, 2.13, rearDepth, body);
+    box(g, 0, 3.15, rearZ, width - 0.15, 0.18, rearDepth, 0xb8c4c6);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const z = -front + 0.75 + i * 1.27;
+        box(g, side * (width / 2 + 0.02), 2.09, z, 0.045, 1.22, 1.13, 0x9faeb1, false);
+        for (let y = 1.64; y < 2.63; y += 0.19)
+          box(g, side * (width / 2 + 0.049), y, z, 0.028, 0.025, 1.08, 0x64777e, false);
+        box(g, side * (width / 2 + 0.05), 1.54, z, 0.045, 0.09, 0.38, dark, false);
+      }
+      sign(
+        g,
+        'BOMBEIROS 193',
+        '',
+        side * (width / 2 + 0.056),
+        2.91,
+        rearZ,
+        rearDepth - 0.15,
+        0.34,
+        '#a62331',
+        '#fff2c2',
+        (side * Math.PI) / 2,
+      );
+    }
+    // Ladder and small hose reel on the equipment housing.
+    for (const x of [-0.54, 0.54]) box(g, x, 3.39, rearZ, 0.11, 0.13, rearDepth - 0.2, 0x697d85);
+    for (let z = -front + 0.4; z < -front + rearDepth - 0.1; z += 0.43)
+      box(g, 0, 3.39, z, 1.08, 0.075, 0.1, 0xdee4e3, false);
+    const reel = cyl(g, 1.08, 3.41, rearZ - 0.4, 0.28, 0.48, 0x343f42, 0.28, 10);
+    reel.rotation.z = Math.PI / 2;
+    box(g, 0, 2.11, -front - 0.018, 1.35, 1.3, 0.09, 0x9ca9ad);
+  }
+  // Roof lightbar: steady colored materials, no fast flashing or siren audio.
+  const top = cabinTop + 0.065;
+  box(g, 0, top + 0.055, cabinZ, width * 0.75, 0.12, 0.44, dark);
+  box(g, -width * 0.18, top + 0.19, cabinZ, width * 0.33, 0.23, 0.39, redLight, false);
+  box(
+    g,
+    width * 0.18,
+    top + 0.19,
+    cabinZ,
+    width * 0.33,
+    0.23,
+    0.39,
+    police ? lit(0x3976dc) : redLight,
+    false,
+  );
+  g.traverse((o) => {
+    o.userData.company = vehicle.id;
+  });
+  return g;
+}
+
 const activeBillboards = config.advertising.billboards
   .filter((b) => b.enabled)
   .map((b) => ({ position: billboardPosition(b), footprint: billboardFootprint(b) }));
@@ -1500,6 +1677,7 @@ export type CityAPI = {
   refreshLabels: () => void;
   select: (id: string | null) => void;
   requestFlight: () => 'started' | 'already-flying' | 'unavailable';
+  requestExpress?: () => 'started' | 'already-running';
   diagnostics: () => CityDiagnostics;
   dispose: () => void;
 };
@@ -1508,6 +1686,8 @@ export function mountCity(
   onPick: (id: string) => void,
   onLabels: (p: Record<string, MapLabelPosition>) => void,
   onFlightChange: (flying: boolean) => void = () => {},
+  createDevExpress?: ExpressFactory,
+  onExpressChange: (running: boolean) => void = () => {},
 ): CityAPI {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcbded3);
@@ -1566,15 +1746,19 @@ export function mountCity(
     { roadXs, roadZs, width, depth, rowCenters, backRoad, frontRoad, roadLength, streetDepth } =
       cityBounds,
     cz = cityBounds.center[1];
+  const westExtension = createDevExpress?.westExtension ?? 0;
+  const terrainWidth = width + westExtension;
   sun.target.position.z = cz;
   sun.position.z = cz + 81;
-  const shadowExtent = Math.max(125, depth * 0.64);
+  const shadowExtent = Math.max(125, depth * 0.64, createDevExpress ? terrainWidth * 0.55 : 0);
   sun.shadow.camera.top = shadowExtent;
   sun.shadow.camera.bottom = -shadowExtent;
   sun.shadow.camera.left = -shadowExtent;
   sun.shadow.camera.right = shadowExtent;
   sun.shadow.camera.updateProjectionMatrix();
-  island(root, width, depth, cz);
+  if (westExtension) island(group(root, -westExtension / 2), terrainWidth, depth, cz);
+  else island(root, width, depth, cz);
+  const railway = createDevExpress?.(root, cityBounds);
   const avenue = cityBounds.avenueZ;
   // Wide main boulevard, two carriageways, planted median and premium frontage.
   for (const z of roadZs) {
@@ -1666,6 +1850,7 @@ export function mountCity(
     for (let z = backRoad + 6; z < frontRoad; z += 19) {
       // Keep the entrance monument visible and clear of tree canopies.
       if (x < 0 && Math.abs(z - avenue) < 10.5) continue;
+      if (railway?.blocksDecoration(x, z, 2.1)) continue;
       tree(root, x, z, 0.92);
     }
   for (const x of [-58, -10, 10, 58])
@@ -1709,7 +1894,11 @@ export function mountCity(
     { g: car(root, 0xf2eee0), direction: -1, lane: avenue - 4.5, offset: 63 },
     { g: car(root, 0x719f92), direction: -1, lane: frontRoad - 1.75, offset: 128 },
   ];
-  const taxiGroups = new Map(taxis.map((t) => [t.id, taxiCar(root, t)]));
+  const movingVehicles = [...taxis, ...emergencyVehicles];
+  const vehicleGroups = new Map([
+    ...taxis.map((t) => [t.id, taxiCar(root, t)] as const),
+    ...emergencyVehicles.map((e) => [e.id, emergencyCar(root, e)] as const),
+  ]);
   const outline = new THREE.Mesh(
     new THREE.RingGeometry(1, 1.07, 44),
     new THREE.MeshBasicMaterial({ color: 0xfde594, side: THREE.DoubleSide }),
@@ -1720,13 +1909,17 @@ export function mountCity(
   outline.position.y = 0.7;
   root.add(outline);
   const before = sceneStats(root);
-  const excluded = new Set<THREE.Object3D>([...groups.values(), ...taxiGroups.values(), outline]);
+  const excluded = new Set<THREE.Object3D>([
+    ...groups.values(),
+    ...vehicleGroups.values(),
+    outline,
+  ]);
   batchStatic(root, excluded, 76);
   groups.forEach((g) => batchStatic(g, new Set(), 0));
-  taxiGroups.forEach((g) => batchStatic(g, new Set(), 0));
+  vehicleGroups.forEach((g) => batchStatic(g, new Set(), 0));
   const after = sceneStats(root);
   let night = false,
-    filtered = new Set([...companies, ...taxis].map((c) => c.id)),
+    filtered = new Set([...companies, ...movingVehicles].map((c) => c.id)),
     lastTime = performance.now(),
     lastRender = 0,
     lastShadow = -Infinity,
@@ -1752,14 +1945,14 @@ export function mountCity(
     // Do not pick through an inactive building into another one behind it.
     const first = ray
       .intersectObjects(
-        [...groups.values(), ...[...taxiGroups.values()].filter((g) => g.visible)],
+        [...groups.values(), ...[...vehicleGroups.values()].filter((g) => g.visible)],
         true,
       )
       .find((h) => typeof h.object.userData.company === 'string');
     const id = first?.object.userData.company as string | undefined;
     return id && (id.startsWith('plot-') || filtered.has(id)) ? id : undefined;
   }
-  const orbitRadius = Math.max(295, Math.hypot(width, depth) * 1.25);
+  const orbitRadius = Math.max(295, Math.hypot(terrainWidth, depth) * 1.25);
   camera.far = orbitRadius * 3;
   camera.updateProjectionMatrix();
   let lastHover = 0;
@@ -1783,7 +1976,7 @@ export function mountCity(
         }
       },
     },
-    cityBounds.center,
+    createDevExpress ? [-westExtension / 2, cz] : cityBounds.center,
     orbitRadius,
   );
   function applyResolution() {
@@ -1809,7 +2002,7 @@ export function mountCity(
       renderer.setSize(w, h, false);
     } else renderer.setSize(w, h);
     const aspect = w / h;
-    const v = Math.max(172, depth * 0.8 + 44, (Math.hypot(width, depth) * 1.045) / aspect);
+    const v = Math.max(172, depth * 0.8 + 44, (Math.hypot(terrainWidth, depth) * 1.045) / aspect);
     camera.left = (-v * aspect) / 2;
     camera.right = (v * aspect) / 2;
     camera.top = v / 2;
@@ -1832,9 +2025,13 @@ export function mountCity(
       h = lastHeight;
     for (const item of [
       ...labelItems,
-      ...taxis.map((t) => {
-        const g = taxiGroups.get(t.id)!;
-        return { id: t.id, position: [g.position.x, g.position.z], height: 3.9 };
+      ...movingVehicles.map((t) => {
+        const g = vehicleGroups.get(t.id)!;
+        return {
+          id: t.id,
+          position: [g.position.x, g.position.z],
+          height: 'kind' in t ? 4.85 : 3.9,
+        };
       }),
     ]) {
       anchor.set(item.position[0], item.height, item.position[1]);
@@ -1846,12 +2043,14 @@ export function mountCity(
         y,
         visible: anchor.z < 1 && anchor.z > -1 && x >= 0 && x <= w && y >= 0 && y <= h,
         showName: showMapLabel(item.id, camera.zoom, w, mobile),
+        showPin: showMapPin(item.id, camera.zoom, mobile),
       };
     }
     onLabels(r);
   }
   const motionClock = new AnimationClock();
   let flying = false,
+    expressRunning = false,
     animationsPaused = false,
     lastTaxiTick = -Infinity,
     lastTrafficTick = -Infinity;
@@ -1877,6 +2076,12 @@ export function mountCity(
     }
     // Static camera still shows moving cars, but at a power-conscious cadence.
     let ambientMoving = false;
+    if (railway?.update(seconds, animationsPaused)) ambientMoving = true;
+    const running = railway?.running() ?? false;
+    if (running !== expressRunning) {
+      expressRunning = running;
+      onExpressChange(running);
+    }
     if (
       roadCars.length &&
       (lastTrafficTick === -Infinity ||
@@ -1890,20 +2095,20 @@ export function mountCity(
       lastTrafficTick = now;
       ambientMoving = true;
     }
-    // Keep taxis moving even with the software fallback, at a reduced cadence.
+    // Keep interactive vehicles moving even with the software fallback, at a reduced cadence.
     if (
-      taxis.length &&
+      movingVehicles.length &&
       (lastTaxiTick === -Infinity ||
         (!animationsPaused && now - lastTaxiTick >= (software ? 220 : 0)))
     ) {
-      for (const t of taxis) {
+      for (const t of movingVehicles) {
         const pose = taxiPose(seconds, t, cityBounds),
-          g = taxiGroups.get(t.id)!;
+          g = vehicleGroups.get(t.id)!;
         g.position.set(pose.x, 0.43, pose.z);
         g.rotation.y = pose.rotation;
       }
       lastTaxiTick = now;
-      if (taxis.some((t) => filtered.has(t.id))) {
+      if (movingVehicles.some((t) => filtered.has(t.id))) {
         dirty = true;
         labelsDirty = true;
         ambientMoving = true;
@@ -1954,6 +2159,7 @@ export function mountCity(
   visibility();
   function setNight(v: boolean) {
     night = v;
+    railway?.setNight(v);
     const bg = v ? 0x152f3d : 0xcbded3;
     scene.background = new THREE.Color(bg);
     (scene.fog as THREE.Fog).color.set(bg);
@@ -1974,6 +2180,13 @@ export function mountCity(
   const location = (id: string) =>
     companies.find((c) => c.id === id) || vacantPlots.find((p) => p.id === id);
   return {
+    requestExpress: railway
+      ? () => {
+          const result = railway.request(motionClock.seconds);
+          dirty = true;
+          return result;
+        }
+      : undefined,
     requestFlight() {
       if (!aircraft) return 'unavailable';
       animationsPaused = false;
@@ -1999,8 +2212,8 @@ export function mountCity(
     focus(id) {
       const c = location(id);
       if (c) controller.focus(c.position[0], c.position[1], id.startsWith('plot-') ? 1.5 : 3.5);
-      else if (taxiGroups.has(id)) {
-        const g = taxiGroups.get(id)!;
+      else if (vehicleGroups.has(id)) {
+        const g = vehicleGroups.get(id)!;
         controller.focus(g.position.x, g.position.z, 2.0);
       }
     },
@@ -2013,7 +2226,7 @@ export function mountCity(
       const next = new Set(ids);
       if (next.size === filtered.size && [...next].every((id) => filtered.has(id))) return;
       filtered = next;
-      taxiGroups.forEach((g, id) => {
+      vehicleGroups.forEach((g, id) => {
         g.visible = filtered.has(id);
       });
       groups.forEach((g, id) => {
@@ -2072,6 +2285,7 @@ export function mountCity(
       document.removeEventListener('visibilitychange', visibility);
       ro.disconnect();
       controller.dispose();
+      railway?.dispose();
       renderer.dispose();
       if (host.contains(renderer.domElement)) host.removeChild(renderer.domElement);
     },

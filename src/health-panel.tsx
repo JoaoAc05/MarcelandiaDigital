@@ -20,6 +20,8 @@ import {
   validateHealthConfig,
   type ContactDetails,
 } from './health-policy';
+import { emergencyContactsFor } from './emergency';
+import { EmergencyContacts } from './emergency-contacts';
 import type { Company } from './city-config';
 import { track } from './analytics';
 import type { HealthAction } from './analytics-policy';
@@ -153,6 +155,38 @@ export function HealthPanel({ hospital }: { hospital: Company }) {
   const p = health.pharmacy;
   return (
     <div className="health-directory">
+      <section className="health-section" aria-labelledby="health-hospital-title">
+        <div className="health-section-heading">
+          <span className="health-icon">
+            <Hospital size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h4 id="health-hospital-title">Hospital Municipal</h4>
+            <span>Maria Zélia · Atendimento 24h</span>
+          </div>
+        </div>
+        <HealthLink href={hospital.url} action="hospital_official">
+          <ExternalLink size={17} aria-hidden="true" /> Carta de serviços
+        </HealthLink>
+        {(health.hospital.whatsapp || hospital.whatsapp) && (
+          <HealthLink
+            href={wa(health.hospital.whatsapp || hospital.whatsapp)}
+            action="hospital_whatsapp"
+          >
+            <MessageCircle size={17} aria-hidden="true" /> WhatsApp do hospital
+          </HealthLink>
+        )}
+        <a className="emergency-call" href="tel:192" aria-label="Ligar para SAMU, 192">
+          <Phone size={20} aria-hidden="true" /> <span>SAMU</span> <strong>192</strong>
+        </a>
+        <p className="health-muted">
+          Número nacional nas áreas atendidas pelo SAMU. A cobertura em Marcelândia não foi
+          confirmada.
+        </p>
+        <EmergencyContacts contacts={emergencyContactsFor('ambulance')} />
+        <Contacts contact={health.hospital} kind="hospital" />
+      </section>
+
       <section className="health-section health-duty" aria-labelledby="health-duty-title">
         <div className="health-section-heading">
           <span className="health-icon">
@@ -262,30 +296,10 @@ export function HealthPanel({ hospital }: { hospital: Company }) {
         <HealthLink href={health.ubs.pageUrl} action="ubs_page">
           <ExternalLink size={17} aria-hidden="true" /> Consultar unidades
         </HealthLink>
-        {!health.ubs.pageUrl && <p className="health-muted">Página ainda não disponibilizada.</p>}
-      </section>
-      <section className="health-section" aria-labelledby="health-hospital-title">
-        <div className="health-section-heading">
-          <span className="health-icon">
-            <Hospital size={20} aria-hidden="true" />
-          </span>
-          <div>
-            <h4 id="health-hospital-title">Hospital Municipal</h4>
-            <span>Informações e canais oficiais</span>
-          </div>
-        </div>
-        <HealthLink href={hospital.url} action="hospital_official">
-          <ExternalLink size={17} aria-hidden="true" /> Carta de serviços
-        </HealthLink>
-        {(health.hospital.whatsapp || hospital.whatsapp) && (
-          <HealthLink
-            href={wa(health.hospital.whatsapp || hospital.whatsapp)}
-            action="hospital_whatsapp"
-          >
-            <MessageCircle size={17} aria-hidden="true" /> WhatsApp do hospital
-          </HealthLink>
+        {!health.ubs.pageUrl && (
+          <p className="health-muted">Lista de unidades ainda não confirmada.</p>
         )}
-        <Contacts contact={health.hospital} kind="hospital" />
+        <EmergencyContacts contacts={emergencyContactsFor('health')} />
       </section>
     </div>
   );

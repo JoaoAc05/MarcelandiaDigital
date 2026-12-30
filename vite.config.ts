@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite';
-export default defineConfig({
+export default defineConfig(({ command, mode, isPreview }) => ({
   base: './',
+  define: {
+    __EXPRESS_LOCAL__: JSON.stringify(command === 'serve' && mode === 'expresso' && !isPreview),
+  },
+  server: mode === 'expresso' ? { host: '127.0.0.1', strictPort: true } : undefined,
   build: {
     rollupOptions: {
       output: {
@@ -16,4 +20,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

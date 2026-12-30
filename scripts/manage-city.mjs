@@ -11,12 +11,16 @@ import {
   environmentModels,
 } from '../src/city-config.ts';
 import { validateHealthConfig } from '../src/health-policy.ts';
+import { validateEmergencyConfig } from '../src/emergency.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const file = path.join(root, 'config/city.json');
 const load = () => JSON.parse(fs.readFileSync(file, 'utf8'));
 function check(config) {
   validateConfig(config);
   validateHealthConfig(JSON.parse(fs.readFileSync(path.join(root, 'config/health.json'), 'utf8')));
+  validateEmergencyConfig(
+    JSON.parse(fs.readFileSync(path.join(root, 'config/emergency.json'), 'utf8')),
+  );
   for (const c of config.companies)
     for (const asset of [c.logo, c.adBrand?.mark?.src])
       if (asset && !fs.existsSync(path.join(root, 'public', asset)))

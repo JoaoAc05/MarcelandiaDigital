@@ -124,7 +124,8 @@ export class StableCamera {
     this.options.onChange();
   }
   zoom(factor: number) {
-    this.desiredScale = THREE.MathUtils.clamp(this.desiredScale * factor, 0.82, 5.2);
+    const mobile = this.element.clientWidth < 760 || matchMedia('(pointer: coarse)').matches;
+    this.desiredScale = THREE.MathUtils.clamp(this.desiredScale * factor, 0.82, mobile ? 8 : 5.2);
     this.mark();
   }
   rotate(radians: number) {

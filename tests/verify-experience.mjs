@@ -3,13 +3,18 @@ import {
   AnimationClock,
   isNightAt,
   showMapLabel,
+  showMapPin,
+  DETAIL_LABEL_ZOOM,
   NAVIGATION_IDLE_MS,
   toggleSector,
   sectorIncludes,
   showCompactPin,
+  allowMobileNames,
+  MOBILE_LABEL_ZOOM,
   placeMapMarker,
   overlaps,
 } from '../src/experience-policy.ts';
+import { emergencyVehicles, emergencyPhoneHref, PUBLIC_SECTOR } from '../src/emergency.ts';
 import { FlightSchedule, taxiPose } from '../src/city-config.ts';
 import {
   config,
@@ -32,9 +37,14 @@ for (const mobile of [false, true]) {
   const width = mobile ? 390 : 1200;
   assert.equal(showMapLabel('orcontec', 1, width, mobile), !mobile);
   assert.equal(showMapLabel('orcontec', 1.79, width, mobile), !mobile);
-  assert.equal(showMapLabel('orcontec', 1.8, width, mobile), true);
+  assert.equal(showMapLabel('orcontec', 1.8, width, mobile), !mobile);
+  assert.equal(showMapLabel('orcontec', MOBILE_LABEL_ZOOM - 0.01, width, mobile), !mobile);
+  assert.equal(showMapLabel('orcontec', MOBILE_LABEL_ZOOM, width, mobile), true);
+  assert.equal(showMapLabel('prefeitura', MOBILE_LABEL_ZOOM - 0.01, width, mobile), !mobile);
+  assert.equal(showMapLabel('prefeitura', MOBILE_LABEL_ZOOM, width, mobile), true);
   assert.equal(showMapLabel('taxi-maicom', 1, width, mobile), false);
-  assert.equal(showMapLabel('taxi-maicom', 2.22, width, mobile), true);
+  assert.equal(showMapLabel('taxi-maicom', 2.22, width, mobile), !mobile);
+  assert.equal(showMapLabel('taxi-maicom', MOBILE_LABEL_ZOOM, width, mobile), true);
   assert.equal(showMapLabel('prefeitura', 1, width, mobile), !mobile);
 }
 
@@ -51,17 +61,46 @@ for (const c of commercialCompanies) {
   assert.equal(sectorIncludes('taxis', c.sector), false);
   assert.equal(showCompactPin(c.id, c.sector, true), true);
   assert.equal(showCompactPin(c.id, 'all', true), false);
+  assert.equal(showCompactPin(c.id, 'all', true, true), true);
+  assert.equal(showCompactPin(c.id, 'all', false, true), false);
   assert.equal(showCompactPin(c.id, c.sector, false), false);
 }
 for (const service of publicServices) {
   assert.equal(sectorIncludes('all', service.sector, true), true);
+  assert.equal(showCompactPin(service.id, 'all', true, true), true);
+  assert.equal(showCompactPin(service.id, 'all', false, true), false);
   for (const sector of commercialCompanies.map((c) => c.sector)) {
     assert.equal(sectorIncludes(sector, service.sector, true), false);
   }
-  assert.equal(sectorIncludes(service.sector, service.sector, true), false);
+  assert.equal(sectorIncludes(service.sector, service.sector, true), true);
 }
 assert.equal(showCompactPin('taxi-maicom', 'taxis', true), true);
+assert.equal(sectorIncludes(PUBLIC_SECTOR, 'contabilidade'), false);
+assert.equal(sectorIncludes(PUBLIC_SECTOR, 'taxis'), false);
+assert.deepEqual(
+  emergencyVehicles.map((e) => emergencyPhoneHref(e)),
+  ['tel:192', 'tel:190', 'tel:193'],
+);
+for (const e of emergencyVehicles) {
+  assert.equal(showMapPin(e.id, 1, false), false);
+  assert.equal(showMapPin(e.id, DETAIL_LABEL_ZOOM - 0.01, false), false);
+  assert.equal(showMapPin(e.id, DETAIL_LABEL_ZOOM, false), true);
+  assert.equal(showMapPin(e.id, 1, true), true);
+  assert.equal(showMapLabel(e.id, 8, 390, true), false);
+  assert.equal(showMapLabel(e.id, 8, 1200, false), false);
+  assert.equal(showCompactPin(e.id, 'all', true, false), true);
+  assert.equal(showCompactPin(e.id, PUBLIC_SECTOR, true, true), true);
+  assert.equal(showCompactPin(e.id, 'taxis', false, false), false);
+  assert.equal(sectorIncludes(PUBLIC_SECTOR, PUBLIC_SECTOR, true), true);
+}
+assert.equal(publicServices[0].id, 'hospital-municipal');
+assert.equal(publicServices[0].lot, 'D02');
+assert.equal(publicServices.find((c) => c.id === 'aguas-marcelandia').lot, 'D03');
 assert.equal(showCompactPin('plot-A01', 'tintas', true), false);
+assert.equal(showCompactPin('plot-A01', 'all', true, true), false);
+assert.equal(allowMobileNames(true, 4), true);
+assert.equal(allowMobileNames(true, 5), false);
+assert.equal(allowMobileNames(false, 20), true);
 
 // Name and compact-pin rectangles must never overlap the controls or each other.
 for (const [w, h] of [

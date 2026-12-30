@@ -1859,7 +1859,7 @@ button:disabled {
     padding: 7px 10px;
   }
 }
-/* Small, clickable brand-colour pins replace names at distant zoom with a sector filter.
+/* Small, clickable brand-colour pins replace distant names on mobile or with a sector filter.
    The transparent hit area is larger than the visible symbol. */
 .compact-map-pin {
   position: absolute;
@@ -1898,6 +1898,16 @@ button:disabled {
   height: 5px;
   background: #fff;
   border-radius: 50%;
+}
+@media (max-width: 760px) {
+  .compact-pin-dot {
+    width: 16px;
+    height: 16px;
+  }
+  .compact-pin-dot::before {
+    width: 4px;
+    height: 4px;
+  }
 }
 .compact-map-pin:focus-visible {
   border-radius: 8px;
@@ -2776,4 +2786,86 @@ button:disabled {
     width: min(350px, 65vw);
     max-height: 70dvh;
   }
+}
+
+/* Civic directory and emergency contacts. Vehicle markers remain pin-only. */
+.lot-directory[hidden] {
+  display: none;
+}
+.emergency-directory {
+  margin-top: 10px;
+  border-top: 1px solid #89a59a66;
+}
+.emergency-directory h3 {
+  font-size: 11px;
+  font-weight: 750;
+  margin: 10px 8px 4px;
+}
+.emergency-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 10px 14px;
+  margin: 12px 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #9c2734;
+  text-decoration: none;
+  font-weight: 750;
+}
+.emergency-call strong {
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.emergency-call:hover,
+.emergency-call:focus-visible {
+  background: #7b1624;
+}
+.emergency-note {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+
+.local-emergency-contacts {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.local-emergency-contacts h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.local-emergency-contact {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #719586;
+  background: #29473e;
+  color: #f0f7ef;
+}
+.local-emergency-contact strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.local-emergency-contact p,
+.local-emergency-date {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.local-emergency-source {
+  color: #d9edbd;
+  font-size: 11px;
+  line-height: 1.4;
+  text-decoration: underline;
+}
+.emergency-panel {
+  max-height: min(76dvh, calc(100% - 110px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

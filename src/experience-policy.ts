@@ -1,5 +1,9 @@
+import { isEmergencyVehicle, PUBLIC_SECTOR } from './emergency.ts';
+
 // User-facing rules shared by the city and its interface.
 export const DETAIL_LABEL_ZOOM = 1.8;
+export const MOBILE_LABEL_ZOOM = 3.4;
+export const MOBILE_MAX_VISIBLE_NAMES = 4;
 export const NAVIGATION_IDLE_MS = 6500;
 
 export function toggleSector(current: string, requested: string): string {
@@ -11,14 +15,42 @@ export function sectorIncludes(
   sector: string,
   publicService = false,
 ): boolean {
-  return activeSector === 'all' || (!publicService && activeSector === sector);
+  return (
+    activeSector === 'all' ||
+    (publicService
+      ? activeSector === PUBLIC_SECTOR
+      : activeSector === sector && activeSector !== PUBLIC_SECTOR)
+  );
 }
 
-export function showCompactPin(id: string, activeSector: string, included: boolean): boolean {
-  return activeSector !== 'all' && included && !id.startsWith('plot-');
+export function showCompactPin(
+  id: string,
+  activeSector: string,
+  included: boolean,
+  mobile = false,
+): boolean {
+  return (
+    (isEmergencyVehicle(id) || mobile || activeSector !== 'all') &&
+    included &&
+    !id.startsWith('plot-')
+  );
 }
 
-export type MapLabelPosition = { x: number; y: number; visible: boolean; showName: boolean };
+export function allowMobileNames(mobile: boolean, visibleEntities: number): boolean {
+  return !mobile || visibleEntities <= MOBILE_MAX_VISIBLE_NAMES;
+}
+
+export function showMapPin(id: string, zoom: number, mobile: boolean): boolean {
+  return !isEmergencyVehicle(id) || mobile || zoom >= DETAIL_LABEL_ZOOM;
+}
+
+export type MapLabelPosition = {
+  x: number;
+  y: number;
+  visible: boolean;
+  showName: boolean;
+  showPin: boolean;
+};
 export type MapRect = { left: number; top: number; right: number; bottom: number };
 
 /** A marker is anchored at its bottom centre; its small arrow also needs clearance. */
@@ -80,9 +112,10 @@ export function isNightAt(date: Date): boolean {
 }
 
 export function showMapLabel(id: string, zoom: number, width: number, mobile: boolean): boolean {
-  if (id.startsWith('taxi-')) return zoom >= DETAIL_LABEL_ZOOM;
+  if (isEmergencyVehicle(id)) return false;
+  if (id.startsWith('taxi-')) return zoom >= (mobile ? MOBILE_LABEL_ZOOM : DETAIL_LABEL_ZOOM);
   if (id.startsWith('plot-')) return width > 560 || zoom > DETAIL_LABEL_ZOOM;
-  return !mobile || zoom >= DETAIL_LABEL_ZOOM;
+  return !mobile || zoom >= MOBILE_LABEL_ZOOM;
 }
 
 // Only count active, unpaused time. Visibility changes reset the frame baseline.

@@ -498,6 +498,10 @@ assert.equal(camera.zoom, 1);
 control.focus(24, 24);
 settle();
 assert.equal(camera.zoom, 2.22);
+canvas.clientWidth = 320;
+control.zoom(100);
+settle();
+assert.equal(camera.zoom, 8);
 control.dispose();
 console.log(
   'PASS: WhatsApp, taxi route and registration, relocatable environment lots, billboard columns, automatic and manual flight, public services, configuration, backward expansion, closed lots, unique occupancy, ad rotation and repetition, green margin, camera controls.',
