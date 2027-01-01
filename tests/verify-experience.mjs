@@ -14,6 +14,7 @@ import {
   MOBILE_LABEL_ZOOM,
   mapMarkerTransform,
 } from '../src/experience-policy.ts';
+import { shouldShowTourGuide, tourGuideLayout, tourGuideKey } from '../src/tour-guide-policy.ts';
 import { emergencyVehicles, emergencyPhoneHref, PUBLIC_SECTOR } from '../src/emergency.ts';
 import { FlightSchedule, taxiPose } from '../src/city-config.ts';
 import {
@@ -123,6 +124,40 @@ assert.equal(
 );
 for (const building of commercialCompanies) {
   assert.equal(showMapPin(building.id, 1, true), true);
+}
+
+// The optional tour guide waits for readiness and the privacy choice, not for acceptance.
+const guide = { seen: false, ready: true, pendingPrivacy: false, busy: false };
+assert.equal(tourGuideKey, 'md-tour-guide-v1');
+assert.equal(shouldShowTourGuide(guide), true);
+for (const key of ['seen', 'pendingPrivacy', 'busy']) {
+  assert.equal(shouldShowTourGuide({ ...guide, [key]: true }), false);
+}
+assert.equal(shouldShowTourGuide({ ...guide, ready: false }), false);
+for (const [viewport, target] of [
+  [
+    { width: 320, height: 640 },
+    { left: 276, top: 85, width: 34, height: 42 },
+  ],
+  [
+    { width: 1440, height: 900 },
+    { left: 1260, top: 20, width: 145, height: 40 },
+  ],
+  [
+    { width: 844, height: 390 },
+    { left: 25, top: 275, width: 140, height: 40 },
+  ],
+  [
+    { width: 390, height: 844 },
+    { left: 12, top: 96, width: 36, height: 42 },
+  ],
+]) {
+  const hint = tourGuideLayout(target, viewport);
+  assert.ok(hint.left >= 12 && hint.left + hint.width <= viewport.width - 12);
+  assert.ok(hint.maxHeight > 0);
+  if (hint.above) assert.ok(hint.bottom >= viewport.height - target.top);
+  else assert.ok(hint.top >= target.top + target.height);
+  assert.equal(hint.arrowX, target.left + target.width / 2);
 }
 
 const settings = config.advertising.airplane;

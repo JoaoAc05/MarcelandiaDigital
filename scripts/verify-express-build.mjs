@@ -16,6 +16,16 @@ const forbidden = [
   'express-dev.json',
   'educationBillboard',
   'outdoor-educacional-01',
+  'CITY_NETWORK_EXIT_DEV',
+  'network-exit-dev',
+  'city-network-map',
+  'city-network-sign',
+  'city-network-dialog',
+  'mato-grosso-2025',
+  'Boa Esperança do Norte',
+  'A origem fica à vista',
+  'Explore Mato Grosso',
+  'Outras cidades — explorar Mato Grosso',
 ];
 async function scan(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -35,5 +45,5 @@ async function scan(dir) {
 }
 await scan('dist');
 console.log(
-  'PASS: nenhum modelo, trilho, outdoor, configuração ou controle experimental foi encontrado no build de produção.',
+  'PASS: nenhum modelo, trilho, outdoor, mapa estadual, configuração ou controle experimental foi encontrado no build de produção.',
 );

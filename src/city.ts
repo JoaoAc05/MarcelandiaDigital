@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { StableCamera } from './camera';
 import type { ExpressFactory } from './dev/express-train';
+import type { NetworkSignFactory } from './dev/city-network-sign';
 import { adImagePath, drawCompanyAd } from './advertising-art';
 import {
   companies,
@@ -1673,6 +1674,7 @@ export type CityAPI = {
   focus: (id: string) => void;
   setNight: (v: boolean) => void;
   setAnimationsPaused: (v: boolean) => void;
+  setViewCovered: (covered: boolean) => void;
   filter: (ids: string[]) => void;
   refreshLabels: () => void;
   select: (id: string | null) => void;
@@ -1688,6 +1690,7 @@ export function mountCity(
   onFlightChange: (flying: boolean) => void = () => {},
   createDevExpress?: ExpressFactory,
   onExpressChange: (running: boolean) => void = () => {},
+  createNetworkSign?: NetworkSignFactory,
 ): CityAPI {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcbded3);
@@ -1759,6 +1762,7 @@ export function mountCity(
   if (westExtension) island(group(root, -westExtension / 2), terrainWidth, depth, cz);
   else island(root, width, depth, cz);
   const railway = createDevExpress?.(root, cityBounds);
+  const networkSign = createNetworkSign?.(root, cityBounds);
   const avenue = cityBounds.avenueZ;
   // Wide main boulevard, two carriageways, planted median and premium frontage.
   for (const z of roadZs) {
@@ -1850,7 +1854,8 @@ export function mountCity(
     for (let z = backRoad + 6; z < frontRoad; z += 19) {
       // Keep the entrance monument visible and clear of tree canopies.
       if (x < 0 && Math.abs(z - avenue) < 10.5) continue;
-      if (railway?.blocksDecoration(x, z, 2.1)) continue;
+      if (railway?.blocksDecoration(x, z, 2.1) || networkSign?.blocksDecoration(x, z, 2.1))
+        continue;
       tree(root, x, z, 0.92);
     }
   for (const x of [-58, -10, 10, 58])
@@ -1912,6 +1917,7 @@ export function mountCity(
   const excluded = new Set<THREE.Object3D>([
     ...groups.values(),
     ...vehicleGroups.values(),
+    ...(networkSign ? [networkSign.group] : []),
     outline,
   ]);
   batchStatic(root, excluded, 76);
@@ -1945,12 +1951,18 @@ export function mountCity(
     // Do not pick through an inactive building into another one behind it.
     const first = ray
       .intersectObjects(
-        [...groups.values(), ...[...vehicleGroups.values()].filter((g) => g.visible)],
+        [
+          ...groups.values(),
+          ...[...vehicleGroups.values()].filter((g) => g.visible),
+          ...(networkSign ? [networkSign.group] : []),
+        ],
         true,
       )
       .find((h) => typeof h.object.userData.company === 'string');
     const id = first?.object.userData.company as string | undefined;
-    return id && (id.startsWith('plot-') || filtered.has(id)) ? id : undefined;
+    return id && (id === networkSign?.id || id.startsWith('plot-') || filtered.has(id))
+      ? id
+      : undefined;
   }
   const orbitRadius = Math.max(295, Math.hypot(terrainWidth, depth) * 1.25);
   camera.far = orbitRadius * 3;
@@ -2018,6 +2030,9 @@ export function mountCity(
   const labelItems = [
     ...companies.map((c) => ({ id: c.id, position: c.position, height: c.labelHeight })),
     ...vacantPlots.map((p) => ({ id: p.id, position: p.position, height: 2.8 })),
+    ...(networkSign
+      ? [{ id: networkSign.id, position: networkSign.position, height: networkSign.height }]
+      : []),
   ];
   function labels() {
     const r: Record<string, MapLabelPosition> = {};
@@ -2042,8 +2057,14 @@ export function mountCity(
         x,
         y,
         visible: anchor.z < 1 && anchor.z > -1 && x >= 0 && x <= w && y >= 0 && y <= h,
-        showName: showMapLabel(item.id, camera.zoom, w, mobile),
-        showPin: showMapPin(item.id, camera.zoom, mobile),
+        showName:
+          item.id === networkSign?.id
+            ? networkSign.showLabel(camera.zoom, mobile)
+            : showMapLabel(item.id, camera.zoom, w, mobile),
+        showPin:
+          item.id === networkSign?.id
+            ? !networkSign.showLabel(camera.zoom, mobile)
+            : showMapPin(item.id, camera.zoom, mobile),
       };
     }
     onLabels(r);
@@ -2054,9 +2075,10 @@ export function mountCity(
     animationsPaused = false,
     lastTaxiTick = -Infinity,
     lastTrafficTick = -Infinity;
+  let viewCovered = false;
   const paint = (now: number) => {
     anim = 0;
-    if (!active || hidden()) return;
+    if (!active || hidden() || viewCovered) return;
     anim = requestAnimationFrame(paint);
     const moving = controller.moving,
       step = software ? (moving ? 33 : 83) : moving ? (mobile ? 22 : 16) : mobile ? 50 : 33;
@@ -2145,7 +2167,7 @@ export function mountCity(
     dirty = false;
   };
   const visibility = () => {
-    if (hidden()) {
+    if (hidden() || viewCovered) {
       if (anim) cancelAnimationFrame(anim);
       anim = 0;
     } else if (active && !anim) {
@@ -2160,6 +2182,7 @@ export function mountCity(
   function setNight(v: boolean) {
     night = v;
     railway?.setNight(v);
+    networkSign?.setNight(v);
     const bg = v ? 0x152f3d : 0xcbded3;
     scene.background = new THREE.Color(bg);
     (scene.fog as THREE.Fog).color.set(bg);
@@ -2194,6 +2217,10 @@ export function mountCity(
       dirty = true;
       return result;
     },
+    setViewCovered(covered) {
+      viewCovered = covered;
+      visibility();
+    },
     setAnimationsPaused(v) {
       animationsPaused = v;
       lastTime = performance.now();
@@ -2211,7 +2238,10 @@ export function mountCity(
     },
     focus(id) {
       const c = location(id);
-      if (c) controller.focus(c.position[0], c.position[1], id.startsWith('plot-') ? 1.5 : 3.5);
+      if (id === networkSign?.id)
+        controller.focus(networkSign.position[0], networkSign.position[1], 2.2);
+      else if (c)
+        controller.focus(c.position[0], c.position[1], id.startsWith('plot-') ? 1.5 : 3.5);
       else if (vehicleGroups.has(id)) {
         const g = vehicleGroups.get(id)!;
         controller.focus(g.position.x, g.position.z, 2.0);
@@ -2286,6 +2316,7 @@ export function mountCity(
       ro.disconnect();
       controller.dispose();
       railway?.dispose();
+      networkSign?.dispose();
       renderer.dispose();
       if (host.contains(renderer.domElement)) host.removeChild(renderer.domElement);
     },

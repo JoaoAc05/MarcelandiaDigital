@@ -1,0 +1,12 @@
+{
+  "currentCityId": "5105580",
+  "exitStyle": "monument",
+  "destinations": [
+    {
+      "municipalityId": "5105580",
+      "enabled": true,
+      "url": "https://marcelandiadigital.com.br/",
+      "preview": "compartilhar.jpg"
+    }
+  ]
+}

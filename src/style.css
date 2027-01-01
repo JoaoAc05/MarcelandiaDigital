@@ -2837,10 +2837,37 @@ button:disabled {
   line-height: 1.4;
   text-decoration: underline;
 }
-.emergency-panel {
+/* Vehicle panels use the health directory's fixed heading and internal scroll. */
+.emergency-panel,
+.taxi-panel {
   max-height: min(76dvh, calc(100% - 110px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.emergency-panel .detail-panel-top,
+.taxi-panel .detail-panel-top {
+  flex: 0 0 auto;
+}
+.emergency-panel .detail-panel-content,
+.taxi-panel .detail-panel-content {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-color: #74968b #18332e;
+  scrollbar-width: thin;
+}
+@media (max-width: 760px) {
+  .emergency-panel,
+  .taxi-panel {
+    max-height: min(74dvh, calc(100% - 86px));
+  }
+}
+@media (max-height: 500px) and (max-width: 900px) {
+  .emergency-panel,
+  .taxi-panel {
+    max-height: min(70dvh, calc(100% - 65px));
+  }
 }
 
 /* Accessible native modal stays above all map controls; the dialer is only opened by confirmation. */
@@ -2905,4 +2932,93 @@ button:disabled {
 .local-emergency-sources a {
   display: block;
   margin-top: 5px;
+}
+
+/* First-visit guide: a single spotlight, with a native modal focus boundary. */
+.tour-guide-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: #f0f4e9;
+}
+.tour-guide-dialog::backdrop {
+  background: #10231dbf;
+}
+.tour-guide-dialog .tour-guide-button {
+  position: absolute;
+  justify-content: center;
+  white-space: nowrap;
+  background: #e8f1e4;
+  box-shadow:
+    0 0 0 3px #d4e8ad,
+    0 6px 18px #122b25b0;
+}
+.tour-guide-dialog.night .tour-guide-button {
+  background: #28433f;
+}
+.tour-guide-dialog .tour-guide-button:focus-visible {
+  outline: 2px solid #f0f6de;
+  outline-offset: 5px;
+}
+.tour-guide-tip {
+  position: absolute;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #829a77;
+  background: #1c3730;
+  box-shadow: 0 10px 24px #10231d66;
+  overflow: auto;
+}
+.tour-guide-tip h2 {
+  margin: 0 0 6px;
+  color: #e4efcc;
+  font-size: 16px;
+}
+.tour-guide-tip p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0 0 9px;
+}
+.tour-guide-skip {
+  display: block;
+  margin-left: auto;
+  background: none;
+  color: #d4e7c5;
+  min-height: 36px;
+  padding: 7px 0 3px 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+.tour-guide-arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  width: 26px;
+  color: #e4efcc;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .tour-guide-dialog .tour-guide-button {
+    padding: 10px 9px;
+    font-size: 11px;
+  }
+  .tour-guide-dialog .tour-guide-button span {
+    display: none;
+  }
+}
+.privacy-panel .privacy-local {
+  display: block;
+  line-height: 1.45;
+  margin-bottom: 6px;
 }

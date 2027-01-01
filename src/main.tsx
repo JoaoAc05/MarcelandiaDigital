@@ -32,6 +32,8 @@ import {
   Info,
   Plane,
   TrainFront,
+  Car,
+  Globe2,
   Droplets,
   Hospital,
   CarTaxiFront,
@@ -68,9 +70,11 @@ import {
   type EmergencyVehicle,
 } from './emergency';
 import type { CityAPI, CityDiagnostics } from './city';
-import { track, initAnalytics, getConsent } from './analytics';
+import { track, initAnalytics, getConsent, analyticsAvailable, setConsent } from './analytics';
 import { entityPath, entityUrl, sharedEntity } from './seo-policy';
 import { Privacy } from './privacy';
+import { TourGuide } from './tour-guide';
+import { tourGuideKey, shouldShowTourGuide } from './tour-guide-policy';
 import { LotOffer } from './lot-offer';
 import { HealthPanel } from './health-panel';
 import { EmergencyCall, EmergencyContacts } from './emergency-contacts';
@@ -113,6 +117,10 @@ const expressPreview =
   __EXPRESS_LOCAL__ &&
   import.meta.env.DEV &&
   ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
+const NetworkMap =
+  __EXPRESS_LOCAL__ && import.meta.env.DEV
+    ? React.lazy(() => import('./dev/city-network-map'))
+    : null;
 const diagnosticMode = new URLSearchParams(window.location.search).has('diagnostico');
 const initialEntity = sharedEntity(new URL(window.location.href), companies);
 const initialEntrySource = 'shared_link';
@@ -135,6 +143,14 @@ function App() {
     [fallback, setFallback] = useState(false),
     [loading, setLoading] = useState(true),
     [privacyOpen, setPrivacyOpen] = useState(false),
+    [privacyChoice, setPrivacyChoice] = useState(getConsent),
+    [tourGuideSeen, setTourGuideSeen] = useState(() => {
+      try {
+        return localStorage.getItem(tourGuideKey) === 'seen';
+      } catch {
+        return false;
+      }
+    }),
     [diagnostics, setDiagnostics] = useState<CityDiagnostics | null>(null),
     [visited, setVisited] = useState<string[]>(() => {
       try {
@@ -148,6 +164,8 @@ function App() {
     [tour, setTour] = useState(false),
     [flying, setFlying] = useState(false),
     [expressRunning, setExpressRunning] = useState(false),
+    [networkOpen, setNetworkOpen] = useState(false),
+    [networkOpening, setNetworkOpening] = useState(false),
     [mobileMenu, setMobileMenu] = useState(false),
     [showLots, setShowLots] = useState(false),
     [sectorsOpen, setSectorsOpen] = useState(false),
@@ -158,6 +176,42 @@ function App() {
   const sharedEntryTracked = useRef(false);
   const sidebarMenuButton = useRef<HTMLButtonElement>(null);
   const catalogCloseButton = useRef<HTMLButtonElement>(null);
+  const tourButton = useRef<HTMLButtonElement>(null);
+  const networkTimer = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      if (networkTimer.current !== undefined) window.clearTimeout(networkTimer.current);
+    },
+    [],
+  );
+  function dismissTourGuide() {
+    setTourGuideSeen(true);
+    try {
+      localStorage.setItem(tourGuideKey, 'seen');
+    } catch {}
+  }
+  const tourGuideVisible = shouldShowTourGuide({
+    seen: tourGuideSeen,
+    ready: !loading && !fallback && commercialCompanies.length > 0,
+    pendingPrivacy: privacyOpen || (analyticsAvailable && privacyChoice === 'unset'),
+    busy: !!(
+      initialEntity ||
+      selected ||
+      selectedPlot ||
+      selectedTaxi ||
+      selectedEmergency ||
+      mobileMenu ||
+      networkOpen ||
+      networkOpening ||
+      tour
+    ),
+  });
+  function choosePrivacy(value: 'granted' | 'denied') {
+    setConsent(value);
+    setPrivacyChoice(value);
+    if (value === 'granted') measureSharedEntry();
+    setPrivacyOpen(false);
+  }
   useEffect(() => {
     const media = matchMedia(mobileQuery);
     const onChange = () => setIsMobileViewport(media.matches);
@@ -303,6 +357,10 @@ function App() {
       selected?.id || selectedPlot?.id || selectedTaxi?.id || selectedEmergency?.id || null,
   };
   function pick(id: string, source: 'map' | 'catalog' | 'tour' = 'map') {
+    if (__EXPRESS_LOCAL__ && expressPreview && id === 'network-exit-dev') {
+      openNetwork();
+      return;
+    }
     const c = companies.find((c) => c.id === id),
       p = vacantPlots.find((p) => p.id === id),
       t = taxis.find((t) => t.id === id),
@@ -354,8 +412,11 @@ function App() {
         __EXPRESS_LOCAL__ && import.meta.env.DEV && expressPreview
           ? import('./dev/express-train')
           : Promise.resolve(null),
+        __EXPRESS_LOCAL__ && import.meta.env.DEV && expressPreview
+          ? import('./dev/city-network-sign')
+          : Promise.resolve(null),
       ])
-        .then(([{ mountCity }, expressModule]) => {
+        .then(([{ mountCity }, expressModule, networkModule]) => {
           if (cancelled) return;
           api.current = mountCity(
             node,
@@ -370,6 +431,7 @@ function App() {
                   !id.startsWith('plot-') &&
                   !id.startsWith('taxi-') &&
                   !isEmergencyVehicle(id) &&
+                  (!__EXPRESS_LOCAL__ || id !== 'network-exit-dev') &&
                   p.visible &&
                   label &&
                   !label.disabled
@@ -385,14 +447,18 @@ function App() {
                   p.showName &&
                   !!label &&
                   !label.disabled &&
-                  (id.startsWith('plot-') || id.startsWith('taxi-') || allowNames);
+                  (id.startsWith('plot-') ||
+                    id.startsWith('taxi-') ||
+                    (__EXPRESS_LOCAL__ && id === 'network-exit-dev') ||
+                    allowNames);
                 const showPin =
                   !showName &&
                   p.visible &&
                   p.showPin &&
                   !!pin &&
                   !pin.disabled &&
-                  showCompactPin(id, latest.current.sector, !pin.disabled, compactMobile);
+                  ((__EXPRESS_LOCAL__ && id === 'network-exit-dev') ||
+                    showCompactPin(id, latest.current.sector, !pin.disabled, compactMobile));
                 for (const [button, visible] of [
                   [label, showName],
                   [pin, showPin],
@@ -406,6 +472,7 @@ function App() {
             setFlying,
             expressModule?.createExpressRailway,
             setExpressRunning,
+            networkModule?.createNetworkSign,
           );
           api.current.setNight(latest.current.night);
           api.current.filter(latest.current.filteredIds);
@@ -531,6 +598,7 @@ function App() {
   }
   function toggleTour() {
     if (!commercialCompanies.length) return;
+    dismissTourGuide();
     if (tour) setTour(false);
     else {
       track('tour_start');
@@ -545,6 +613,42 @@ function App() {
     setFlying(true);
     track('airplane_request', { request_result: result });
   }
+  function openNetwork() {
+    if (
+      !__EXPRESS_LOCAL__ ||
+      !expressPreview ||
+      loading ||
+      networkOpen ||
+      networkOpening ||
+      networkTimer.current !== undefined
+    )
+      return;
+    reset();
+    setMobileMenu(false);
+    api.current?.focus('network-exit-dev');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setNetworkOpen(true);
+      return;
+    }
+    setNetworkOpening(true);
+    networkTimer.current = window.setTimeout(() => {
+      networkTimer.current = undefined;
+      setNetworkOpening(false);
+      setNetworkOpen(true);
+    }, 620);
+  }
+  function closeNetwork() {
+    if (networkTimer.current !== undefined) window.clearTimeout(networkTimer.current);
+    networkTimer.current = undefined;
+    setNetworkOpen(false);
+    setNetworkOpening(false);
+    api.current?.setViewCovered(false);
+    api.current?.reset();
+    api.current?.refreshLabels();
+  }
+  useEffect(() => {
+    if (__EXPRESS_LOCAL__ && expressPreview) api.current?.setViewCovered(networkOpen);
+  }, [networkOpen]);
   function launchExpress() {
     if (api.current?.requestExpress?.() === 'started') setExpressRunning(true);
   }
@@ -565,14 +669,15 @@ function App() {
       if (event.key === 'Escape') {
         // Native dialogs handle Escape without resetting the selected service.
         if (document.querySelector('dialog[open]')) return;
-        if (privacyOpen) setPrivacyOpen(false);
+        if (__EXPRESS_LOCAL__ && (networkOpening || networkOpen)) closeNetwork();
+        else if (privacyOpen) setPrivacyOpen(false);
         else if (mobileMenu) setMobileMenu(false);
         else reset();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [privacyOpen, mobileMenu]);
+  }, [privacyOpen, mobileMenu, networkOpening, networkOpen]);
   const emergencyRow = (e: EmergencyVehicle) => {
     const Icon = emergencyIcon(e);
     return (
@@ -1069,6 +1174,8 @@ function App() {
                 <span>Minha empresa aqui</span>
               </a>
               <button
+                ref={tourButton}
+                disabled={loading || !commercialCompanies.length}
                 aria-label={tour ? 'Pausar tour' : 'Tour pela cidade'}
                 className={'tour-button ' + (tour ? 'tour-active' : '')}
                 onClick={toggleTour}
@@ -1079,6 +1186,35 @@ function App() {
             </div>
           </div>
           <div className="labels" aria-label="Estabelecimentos na cidade">
+            {__EXPRESS_LOCAL__ && expressPreview && !fallback && (
+              <>
+                <button
+                  ref={(el) => {
+                    labels.current['network-exit-dev'] = el;
+                  }}
+                  className="building-label network-exit-label"
+                  type="button"
+                  onClick={openNetwork}
+                  aria-label="Outras cidades — explorar Mato Grosso"
+                >
+                  <Globe2 size={15} />
+                  <span>Outras cidades</span>
+                </button>
+                <button
+                  ref={(el) => {
+                    pins.current['network-exit-dev'] = el;
+                  }}
+                  className="compact-map-pin network-exit-pin"
+                  type="button"
+                  onClick={openNetwork}
+                  aria-label="Outras cidades — explorar Mato Grosso"
+                >
+                  <span>
+                    <Globe2 size={14} />
+                  </span>
+                </button>
+              </>
+            )}
             {companies.map((c) => (
               <button
                 key={c.id}
@@ -1412,77 +1548,89 @@ function App() {
                   className="detail-panel emergency-panel"
                   aria-label={'Emergência: ' + selectedEmergency.name}
                 >
-                  <button
-                    className="detail-close icon-btn"
-                    aria-label="Fechar emergência"
-                    onClick={reset}
-                  >
-                    <X size={20} />
-                  </button>
-                  <div className="detail-header">
-                    <span
-                      className="detail-icon"
-                      style={{ backgroundColor: selectedEmergency.color, color: '#fff' }}
+                  <div className="detail-panel-top">
+                    <button
+                      className="detail-close icon-btn"
+                      aria-label="Fechar emergência"
+                      onClick={reset}
                     >
-                      <Icon size={32} />
-                    </span>
-                    <div>
-                      <p>Utilidade pública · Emergência</p>
-                      <h3>{selectedEmergency.name}</h3>
-                      <span>{selectedEmergency.subtitle}</span>
+                      <X size={20} />
+                    </button>
+                    <div className="detail-header">
+                      <span
+                        className="detail-icon"
+                        style={{ backgroundColor: selectedEmergency.color, color: '#fff' }}
+                      >
+                        <Icon size={32} />
+                      </span>
+                      <div>
+                        <p>Utilidade pública · Emergência</p>
+                        <h3>{selectedEmergency.name}</h3>
+                        <span>{selectedEmergency.subtitle}</span>
+                      </div>
                     </div>
                   </div>
-                  <p className="description">{selectedEmergency.description}</p>
-                  <EmergencyCall
-                    className="emergency-call"
-                    href={emergencyPhoneHref(selectedEmergency)}
-                    ariaLabel={
-                      'Ligar para ' + selectedEmergency.name + ', ' + selectedEmergency.phone
-                    }
-                  >
-                    <Phone size={20} /> <span>Ligar para</span>{' '}
-                    <strong>{selectedEmergency.phone}</strong>
-                  </EmergencyCall>
-                  <p className="emergency-note">
-                    Veículo ilustrativo, sem localização em tempo real.
-                  </p>
-                  <EmergencyContacts contacts={emergencyContactsFor(selectedEmergency.kind)} />
-                  <button className="return-map" onClick={reset}>
-                    Voltar à visão geral
-                  </button>
+                  <div className="detail-panel-content">
+                    <p className="description">{selectedEmergency.description}</p>
+                    <EmergencyCall
+                      className="emergency-call"
+                      href={emergencyPhoneHref(selectedEmergency)}
+                      ariaLabel={
+                        'Ligar para ' + selectedEmergency.name + ', ' + selectedEmergency.phone
+                      }
+                    >
+                      <Phone size={20} /> <span>Ligar para</span>{' '}
+                      <strong>{selectedEmergency.phone}</strong>
+                    </EmergencyCall>
+                    <p className="emergency-note">
+                      Veículo ilustrativo, sem localização em tempo real.
+                    </p>
+                    <EmergencyContacts contacts={emergencyContactsFor(selectedEmergency.kind)} />
+                    <button className="return-map" onClick={reset}>
+                      Voltar à visão geral
+                    </button>
+                  </div>
                 </section>
               );
             })()}
           {selectedTaxi && (
             <div className="detail-panel taxi-panel">
-              <button className="detail-close icon-btn" aria-label="Fechar taxista" onClick={reset}>
-                <X size={20} />
-              </button>
-              <div className="detail-header">
-                <span className="detail-icon taxi-detail-icon">
-                  <CarTaxiFront size={32} />
-                </span>
-                <div>
-                  <p>Serviço de transporte</p>
-                  <h3>{selectedTaxi.name}</h3>
-                  <span>{selectedTaxi.subtitle || 'Solicite uma corrida diretamente'}</span>
+              <div className="detail-panel-top">
+                <button
+                  className="detail-close icon-btn"
+                  aria-label="Fechar taxista"
+                  onClick={reset}
+                >
+                  <X size={20} />
+                </button>
+                <div className="detail-header">
+                  <span className="detail-icon taxi-detail-icon">
+                    <CarTaxiFront size={32} />
+                  </span>
+                  <div>
+                    <p>Serviço de transporte</p>
+                    <h3>{selectedTaxi.name}</h3>
+                    <span>{selectedTaxi.subtitle || 'Solicite uma corrida diretamente'}</span>
+                  </div>
                 </div>
               </div>
-              {selectedTaxi.description && (
-                <p className="description">{selectedTaxi.description}</p>
-              )}
-              <a
-                className="visit-whatsapp taxi-contact"
-                href={taxiContact(selectedTaxi)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => track('taxi_whatsapp_click', { taxi_id: selectedTaxi.id })}
-              >
-                <MessageCircle size={18} /> Falar pelo WhatsApp
-              </a>
-              <button className="return-map" onClick={reset}>
-                Voltar à visão geral
-              </button>
+              <div className="detail-panel-content">
+                {selectedTaxi.description && (
+                  <p className="description">{selectedTaxi.description}</p>
+                )}
+                <a
+                  className="visit-whatsapp taxi-contact"
+                  href={taxiContact(selectedTaxi)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => track('taxi_whatsapp_click', { taxi_id: selectedTaxi.id })}
+                >
+                  <MessageCircle size={18} /> Falar pelo WhatsApp
+                </a>
+                <button className="return-map" onClick={reset}>
+                  Voltar à visão geral
+                </button>
+              </div>
             </div>
           )}
           {diagnosticMode && diagnostics && (
@@ -1512,8 +1660,39 @@ function App() {
           <Privacy
             open={privacyOpen}
             onClose={() => setPrivacyOpen(false)}
-            onGranted={measureSharedEntry}
+            choice={privacyChoice}
+            onChoice={choosePrivacy}
           />
+          {__EXPRESS_LOCAL__ && expressPreview && (networkOpening || networkOpen) && (
+            <React.Suspense
+              fallback={
+                <div className="network-opening" role="status">
+                  <div>
+                    <Car size={32} />
+                    Preparando o mapa
+                  </div>
+                </div>
+              }
+            >
+              {networkOpening && (
+                <div className="network-opening" role="status">
+                  <div>
+                    <Car size={32} />
+                    Explorando Mato Grosso
+                  </div>
+                </div>
+              )}
+              {networkOpen && NetworkMap && <NetworkMap onClose={closeNetwork} />}
+            </React.Suspense>
+          )}
+          {tourGuideVisible && (
+            <TourGuide
+              target={tourButton}
+              night={night}
+              onDismiss={dismissTourGuide}
+              onStart={toggleTour}
+            />
+          )}
         </main>
       </div>
     </div>

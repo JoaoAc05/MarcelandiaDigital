@@ -43,22 +43,23 @@ registrada.
 
 ## 3. Eventos existentes
 
-| Evento                              | Significado                       |
-| ----------------------------------- | --------------------------------- |
-| `page_view`                         | Acesso registrado à página        |
-| `city_ready`                        | Cidade preparada com sucesso      |
-| `company_view`                      | Abertura do detalhe da empresa    |
-| `company_website_click`             | Clique para visitar site          |
-| `company_whatsapp_click`            | Clique para abrir WhatsApp        |
-| `public_service_view`               | Detalhe de utilidade pública      |
-| `public_service_website_click`      | Acesso ao site oficial            |
-| `public_service_whatsapp_click`     | Clique no contato de serviço      |
-| `taxi_view` / `taxi_whatsapp_click` | Interesse no transporte e contato |
-| `sector_filter`                     | Seleção ou retorno a Todos        |
-| `lot_view`                          | Abertura de lote                  |
-| `lead_click`                        | Intenção de contato comercial     |
-| `tour_start`                        | Início do tour                    |
-| `airplane_request`                  | Solicitação do voo pelo visitante |
+| Evento                              | Significado                                           |
+| ----------------------------------- | ----------------------------------------------------- |
+| `page_view`                         | Acesso registrado à página                            |
+| `city_ready`                        | Cidade preparada com sucesso                          |
+| `company_view`                      | Abertura do detalhe da empresa                        |
+| `company_website_click`             | Clique para visitar site                              |
+| `company_whatsapp_click`            | Clique para abrir WhatsApp                            |
+| `public_service_view`               | Detalhe de utilidade pública                          |
+| `public_service_website_click`      | Acesso ao site oficial                                |
+| `public_service_whatsapp_click`     | Clique no contato de serviço                          |
+| `health_action_click`               | Ações da central de saúde (parâmetro `health_action`) |
+| `taxi_view` / `taxi_whatsapp_click` | Interesse no transporte e contato                     |
+| `sector_filter`                     | Seleção ou retorno a Todos                            |
+| `lot_view`                          | Abertura de lote                                      |
+| `lead_click`                        | Intenção de contato comercial                         |
+| `tour_start`                        | Início do tour                                        |
+| `airplane_request`                  | Solicitação do voo pelo visitante                     |
 
 As novas páginas individuais usam `selection_source=shared_link` para
 a abertura inicial da empresa ou do serviço público quando as métricas
@@ -157,8 +158,45 @@ no relatório de aquisição de tráfego.
 A integração do Data Studio depende de acesso à propriedade GA4. Não é
 necessário backend ou painel administrativo próprio nesta fase.
 
+## 7. Prioridades e interpretação dos resultados
+
+O código atualmente envia os 15 eventos personalizados da tabela e o
+`page_view`, além dos eventos automáticos do GA4 conforme a configuração
+da propriedade. A presença no código não confirma a coleta em produção:
+as métricas dependem de consentimento, ID de medição e publicação.
+
+- O consentimento continua opcional. Recusar não restringe a cidade nem
+  o tour. Os relatórios entregues aos anunciantes devem ser estatísticos,
+  sem dados de visitantes individuais.
+- Para um relatório mensal confiável, separe as aberturas de empresas
+  por `selection_source` (mapa, catálogo, tour ou link compartilhado).
+  O tour automático percorre as empresas repetidamente até ser pausado;
+  uma abertura no tour não equivale a interesse espontâneo. Conte
+  separadamente os cliques de site e WhatsApp, que são intenções de
+  contato, não vendas ou mensagens efetivamente enviadas.
+- Nos eventos principais do GA4, sugere-se marcar
+  `company_website_click`, `company_whatsapp_click` e `lead_click`.
+  O último representa interesse em contratar a própria plataforma.
+- Verifique se a medição otimizada de cliques externos está ativada.
+  Como os cliques comerciais são instrumentados individualmente, vale
+  desativar a coleta automática de links externos (em Medição otimizada)
+  se estiver ativa, para evitar contagem duplicada e envio de URLs de
+  contato/mensagens. Isso não altera os eventos personalizados.
+- `city_ready` só é enviado se a medição estiver autorizada quando a
+  cidade terminar de carregar; portanto, o indicador não representa
+  todas as cargas ou falhas. A configuração atual não mede falha de carga.
+- Não existe medição específica dos outdoors, sobrevoos automáticos,
+  ligações de emergência, conclusão do tour ou compartilhamentos.
+  Não há necessidade de acrescentar esses eventos para emitir o
+  relatório comercial inicial. Como próximas melhorias, considerar
+  compartilhamentos de empresas, conclusão da primeira volta do tour
+  e falhas de carregamento (somente categorias técnicas controladas).
+  Evitar rastrear ligações de emergência, condições de saúde e dados
+  individuais, especialmente pensando no público escolar.
+
 ## Documentação oficial
 
 - Dimensões personalizadas: https://support.google.com/analytics/answer/14239696?hl=pt-BR
+- Eventos principais: https://support.google.com/analytics/answer/13128484?hl=pt-BR
 - Confirmação da coleta: https://support.google.com/analytics/answer/9333790?hl=pt-BR
 - Conector Google Analytics: https://docs.cloud.google.com/data-studio/connect-to-google-analytics

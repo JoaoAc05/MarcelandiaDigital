@@ -1,27 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ShieldCheck, X } from 'lucide-react';
-import { analyticsAvailable, getConsent, initAnalytics, setConsent } from './analytics';
+import { analyticsAvailable } from './analytics';
+import type { Consent } from './analytics-policy';
 export function Privacy({
   open,
   onClose,
-  onGranted,
+  choice,
+  onChoice,
 }: {
   open: boolean;
   onClose: () => void;
-  onGranted?: () => void;
+  choice: Consent;
+  onChoice: (value: 'granted' | 'denied') => void;
 }) {
-  const [choice, setChoice] = useState(getConsent);
-  useEffect(() => {
-    initAnalytics();
-  }, []);
   const needsChoice = analyticsAvailable && choice === 'unset';
   if (!open && !needsChoice) return null;
-  function choose(value: 'granted' | 'denied') {
-    setChoice(value);
-    setConsent(value);
-    if (value === 'granted') onGranted?.();
-    onClose();
-  }
   return (
     <section className="privacy-panel" role="region" aria-label="Privacidade e cookies">
       <div className="privacy-heading">
@@ -34,26 +27,30 @@ export function Privacy({
         )}
       </div>
       <p>
-        Usamos uma preferência local para lembrar seu percurso pela cidade.{' '}
         {analyticsAvailable
-          ? 'Com sua autorização, o Google Analytics mede visitas e interações com empresas e lotes. Você pode explorar a cidade sem aceitar.'
-          : 'As métricas de tráfego ainda não estão ativadas.'}
+          ? 'Ajude a fortalecer o comércio de Marcelândia! Com sua autorização, usamos cookies do Google Analytics para medir visitas, aberturas de empresas e cliques nos sites e WhatsApp.'
+          : 'As métricas de acesso estão desativadas neste ambiente.'}
       </p>
       {analyticsAvailable && (
         <>
+          <p>
+            Essas informações ajudam a melhorar a cidade digital e a apresentar aos empresários
+            relatórios estatísticos de acesso e interesse, sem compartilhar dados individuais com
+            eles.
+          </p>
           <p className="privacy-sub">
-            A medição é opcional, sem personalização de anúncios. Você pode alterar a escolha a
-            qualquer momento.
+            A medição é opcional e não é usada para personalizar anúncios. Você pode explorar toda a
+            cidade, aceitar ou recusar e mudar sua escolha em Privacidade a qualquer momento.
           </p>
           <div className="privacy-actions">
             <button
-              onClick={() => choose('denied')}
+              onClick={() => onChoice('denied')}
               className={choice === 'denied' ? 'chosen' : ''}
             >
               Recusar métricas
             </button>
             <button
-              onClick={() => choose('granted')}
+              onClick={() => onChoice('granted')}
               className={choice === 'granted' ? 'chosen' : ''}
             >
               Aceitar métricas
@@ -66,6 +63,9 @@ export function Privacy({
           Fechar
         </button>
       )}
+      <small className="privacy-local">
+        Salvamos neste navegador as preferências e o progresso da visita, mesmo sem métricas.
+      </small>
       <small>
         Saiba mais:{' '}
         <a href="https://policies.google.com/privacy?hl=pt-BR" target="_blank" rel="noreferrer">
