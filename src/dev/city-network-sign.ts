@@ -1,7 +1,7 @@
-import * as THREE from 'three';
-import './city-network.css';
+import * as THREE from "three";
+import "./city-network.css";
 
-import raw from '../../config/city-network-dev.json';
+import raw from "../../config/city-network-dev.json" with { type: "json" };
 import {
   networkExitFootprint,
   networkExitStyle,
@@ -9,7 +9,7 @@ import {
   NETWORK_EXIT_ROTATION,
   showNetworkExitLabel,
   type NetworkSignBounds,
-} from './city-network-sign-policy.ts';
+} from "./city-network-sign-policy.ts";
 export type NetworkSign = {
   id: string;
   group: THREE.Group;
@@ -20,22 +20,36 @@ export type NetworkSign = {
   setNight: (v: boolean) => void;
   dispose: () => void;
 };
-export type NetworkSignFactory = (parent: THREE.Object3D, bounds: NetworkSignBounds) => NetworkSign;
-export const NETWORK_EXIT_ID = 'network-exit-dev';
+export type NetworkSignFactory = (
+  parent: THREE.Object3D,
+  bounds: NetworkSignBounds,
+) => NetworkSign;
+export const NETWORK_EXIT_ID = "network-exit-dev";
 
 /** Two local-only exit models, both in the western green shoulder. */
-export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBounds): NetworkSign {
+export function createNetworkSign(
+  parent: THREE.Object3D,
+  bounds: NetworkSignBounds,
+): NetworkSign {
   const [x, z] = networkSignPosition(bounds);
   const style = networkExitStyle(raw.exitStyle);
   const [halfX, halfZ] = networkExitFootprint(style);
   const g = new THREE.Group();
-  g.name = 'CITY_NETWORK_EXIT_DEV';
+  g.name = "CITY_NETWORK_EXIT_DEV";
   g.position.set(x, 0.36, z);
   g.rotation.y = NETWORK_EXIT_ROTATION;
   parent.add(g);
   const materials: THREE.Material[] = [];
   const geometries: THREE.BufferGeometry[] = [];
-  function block(w: number, h: number, d: number, x: number, y: number, z: number, color: number) {
+  function block(
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    color: number,
+  ) {
     const geometry = new THREE.BoxGeometry(w, h, d),
       material = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
     materials.push(material);
@@ -76,12 +90,37 @@ export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBou
     g.add(mesh);
     return mesh;
   }
-  if (style === 'monument') {
+  if (style === "monument") {
     // Low, round stone plinth, accent ring and a sculptural map pin framing a globe.
-    model(new THREE.CylinderGeometry(3.75, 3.75, 0.24, 32), 0xd3d0bd, 0, 0.12, 0);
-    model(new THREE.CylinderGeometry(2.95, 3.25, 0.65, 32), 0x858f87, 0, 0.53, 0);
-    model(new THREE.CylinderGeometry(2.85, 2.85, 0.16, 32), 0xe5d5ab, 0, 0.94, 0);
-    model(new THREE.CylinderGeometry(2.35, 2.6, 0.55, 32), 0x254d42, 0, 1.29, 0, 0.15);
+    model(
+      new THREE.CylinderGeometry(3.75, 3.75, 0.24, 32),
+      0xd3d0bd,
+      0,
+      0.12,
+      0,
+    );
+    model(
+      new THREE.CylinderGeometry(2.95, 3.25, 0.65, 32),
+      0x858f87,
+      0,
+      0.53,
+      0,
+    );
+    model(
+      new THREE.CylinderGeometry(2.85, 2.85, 0.16, 32),
+      0xe5d5ab,
+      0,
+      0.94,
+      0,
+    );
+    model(
+      new THREE.CylinderGeometry(2.35, 2.6, 0.55, 32),
+      0x254d42,
+      0,
+      1.29,
+      0,
+      0.15,
+    );
     const pin = new THREE.Shape();
     pin.moveTo(0, 0);
     pin.bezierCurveTo(-0.95, 2.0, -3.15, 3.95, -3.15, 5.55);
@@ -100,7 +139,15 @@ export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBou
     });
     model(pinGeo, 0x24644c, 0, 1.5, -0.4, 0.18);
     const globeY = 7.2;
-    model(new THREE.SphereGeometry(1.79, 24, 16), 0x325e72, 0, globeY, 0, 0.16, true);
+    model(
+      new THREE.SphereGeometry(1.79, 24, 16),
+      0x325e72,
+      0,
+      globeY,
+      0,
+      0.16,
+      true,
+    );
     const wireColor = 0xe0c88a;
     // Latitude hoops follow the sphere and longitude hoops are rotated about Y.
     for (const dy of [-0.88, 0, 0.88]) {
@@ -148,25 +195,25 @@ export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBou
     }
     block(8.8, 3.5, 0.34, 0, 4.72, 0, 0x284c37);
     block(7.2, 1.1, 0.25, 0, 2.23, 0, 0xdbcfa6);
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.width = 1024;
     canvas.height = 408;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#245334';
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#245334";
     ctx.fillRect(0, 0, 1024, 408);
-    ctx.strokeStyle = '#f3e9cc';
+    ctx.strokeStyle = "#f3e9cc";
     ctx.lineWidth = 12;
     ctx.beginPath();
     ctx.roundRect(13, 13, 998, 382, 34);
     ctx.stroke();
-    ctx.fillStyle = '#f6eed7';
-    ctx.font = '800 100px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('OUTRAS', 580, 125);
-    ctx.fillText('CIDADES', 580, 237);
-    ctx.strokeStyle = '#f6eed7';
+    ctx.fillStyle = "#f6eed7";
+    ctx.font = "800 100px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("OUTRAS", 580, 125);
+    ctx.fillText("CIDADES", 580, 237);
+    ctx.strokeStyle = "#f6eed7";
     ctx.lineWidth = 19;
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = "round";
     ctx.beginPath();
     ctx.moveTo(98, 114);
     ctx.lineTo(98, 221);
@@ -179,11 +226,11 @@ export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBou
     ctx.beginPath();
     ctx.arc(171, 97, 37, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#245334';
+    ctx.fillStyle = "#245334";
     ctx.beginPath();
     ctx.arc(171, 97, 12, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#f6eed7';
+    ctx.fillStyle = "#f6eed7";
     ctx.beginPath();
     ctx.moveTo(185, 321);
     ctx.lineTo(280, 268);
@@ -194,17 +241,20 @@ export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBou
     ctx.lineTo(280, 374);
     ctx.closePath();
     ctx.fill();
-    const lower = document.createElement('canvas');
+    const lower = document.createElement("canvas");
     lower.width = 768;
     lower.height = 120;
-    const lc = lower.getContext('2d')!;
-    lc.fillStyle = '#f3e9cc';
+    const lc = lower.getContext("2d")!;
+    lc.fillStyle = "#f3e9cc";
     lc.fillRect(0, 0, 768, 120);
-    lc.fillStyle = '#254a33';
-    lc.textAlign = 'center';
-    lc.font = '700 54px Arial';
-    lc.fillText('Explorar Mato Grosso', 384, 79);
-    textures.push(new THREE.CanvasTexture(canvas), new THREE.CanvasTexture(lower));
+    lc.fillStyle = "#254a33";
+    lc.textAlign = "center";
+    lc.font = "700 54px Arial";
+    lc.fillText("Explorar Mato Grosso", 384, 79);
+    textures.push(
+      new THREE.CanvasTexture(canvas),
+      new THREE.CanvasTexture(lower),
+    );
     textures.forEach((t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
@@ -242,8 +292,10 @@ export function createNetworkSign(parent: THREE.Object3D, bounds: NetworkSignBou
     position: [x, z],
     height,
     showLabel: showNetworkExitLabel,
-    blocksDecoration: (px, pz, r) => Math.abs(px - x) < halfX + r && Math.abs(pz - z) < halfZ + r,
-    setNight: (v) => illuminated.forEach((m) => (m.emissiveIntensity = v ? 0.85 : 0.15)),
+    blocksDecoration: (px, pz, r) =>
+      Math.abs(px - x) < halfX + r && Math.abs(pz - z) < halfZ + r,
+    setNight: (v) =>
+      illuminated.forEach((m) => (m.emissiveIntensity = v ? 0.85 : 0.15)),
     dispose() {
       geometries.forEach((o) => o.dispose());
       materials.forEach((o) => o.dispose());

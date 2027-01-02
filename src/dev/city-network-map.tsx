@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,7 +10,7 @@ import {
   Globe2,
   Car,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   cityMap,
   municipalities,
@@ -24,15 +24,16 @@ import {
   tripPath,
   type Municipality,
   type MapView,
-} from './city-network-policy';
-import './city-network.css';
+} from "./city-network-policy";
+import "./city-network.css";
+import NetworkTravel from "./city-network-travel";
 
 export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null),
     back = useRef<HTMLButtonElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [selected, setSelected] = useState(network.currentCityId),
-    [query, setQuery] = useState('');
+    [query, setQuery] = useState("");
   const [hovered, setHovered] = useState<string | null>(null);
   const [view, setView] = useState<MapView>(homeView),
     [travel, setTravel] = useState(false);
@@ -45,22 +46,23 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
     moved: boolean;
   } | null>(null);
   const suppressClick = useRef(false);
-  const timer = useRef<number | undefined>(undefined);
+  const visitButton = useRef<HTMLButtonElement>(null);
   const city = municipalities.get(selected)!;
   const available = isAvailable(selected),
     destination = network.destinations.get(selected);
   const origin = municipalities.get(network.currentCityId)!;
   const results = query.trim()
     ? cityMap.municipalities
-        .filter((m) => normalizeCityName(m.name).includes(normalizeCityName(query.trim())))
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .filter((m) =>
+          normalizeCityName(m.name).includes(normalizeCityName(query.trim())),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
     : [];
   useEffect(() => {
     const node = dialog.current;
     if (node && !node.open) node.showModal();
     back.current?.focus({ preventScroll: true });
     return () => {
-      if (timer.current !== undefined) window.clearTimeout(timer.current);
       if (node?.open) node.close();
     };
   }, []);
@@ -81,31 +83,43 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
   function choose(m: Municipality, focus = false) {
     if (travel) return;
     setSelected(m.id);
-    setQuery('');
+    setQuery("");
     setHovered(null);
     if (focus) setView(zoomView(view, 2.2, m.point));
   }
+  function finishTravel() {
+    if (!destination?.enabled) return;
+    // The current-city test deliberately returns to the local scene.
+    if (selected === network.currentCityId) onClose();
+    else window.location.assign(destination.url);
+  }
+  function cancelTravel() {
+    setTravel(false);
+    requestAnimationFrame(() =>
+      visitButton.current?.focus({ preventScroll: true }),
+    );
+  }
   function go() {
     if (!destination?.enabled || travel) return;
-    const finish = () => {
-      // Returning to the current city keeps the local development session intact.
-      if (selected === network.currentCityId) onClose();
-      else window.location.assign(destination.url);
-    };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishTravel();
       return;
     }
-    setQuery('');
+    setQuery("");
     setHovered(null);
     setView(homeView);
     setTravel(true);
-    timer.current = window.setTimeout(finish, 2200);
   }
   const route = tripPath(origin.point, city.point);
   function startDrag(e: React.PointerEvent<SVGSVGElement>) {
     if (travel || view.zoom <= 1 || e.button !== 0) return;
-    drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, view, moved: false };
+    drag.current = {
+      pointer: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      view,
+      moved: false,
+    };
     suppressClick.current = false;
   }
   function moveDrag(e: React.PointerEvent<SVGSVGElement>) {
@@ -121,7 +135,10 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
     }
     const r = svg.current.getBoundingClientRect();
     const ratio = Math.min(r.width / d.view.width, r.height / d.view.height);
-    if (ratio > 0) setView(clampView(d.view.x - dx / ratio, d.view.y - dy / ratio, d.view.zoom));
+    if (ratio > 0)
+      setView(
+        clampView(d.view.x - dx / ratio, d.view.y - dy / ratio, d.view.zoom),
+      );
   }
   function endDrag(e: React.PointerEvent<SVGSVGElement>) {
     if (drag.current?.pointer === e.pointerId) drag.current = null;
@@ -132,7 +149,10 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
       suppressClick.current = false;
     }, 0);
   }
-  const mapScale = Math.min(mapSize.width / view.width, mapSize.height / view.height);
+  const mapScale = Math.min(
+    mapSize.width / view.width,
+    mapSize.height / view.height,
+  );
   // Keep pins, dots and type at useful screen sizes; the territory itself zooms.
   const mapLabels = layoutMunicipalityLabels(
     view,
@@ -147,15 +167,21 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={dialog}
-      className={'city-network-dialog' + (travel ? ' network-travelling' : '')}
+      className="city-network-dialog"
       aria-labelledby="network-title"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (travel) cancelTravel();
+        else onClose();
       }}
     >
-      <header className="network-header">
-        <button ref={back} type="button" onClick={onClose} className="network-back">
+      <header className="network-header" inert={travel}>
+        <button
+          ref={back}
+          type="button"
+          onClick={onClose}
+          className="network-back"
+        >
           <ArrowLeft size={20} /> <span>Voltar à cidade</span>
         </button>
         <div className="network-brand">
@@ -163,7 +189,7 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
           <strong>Minha Cidade Digital</strong>
         </div>
       </header>
-      <div className="network-content">
+      <div className="network-content" inert={travel}>
         <div className="network-main">
           <div className="network-heading">
             <div>
@@ -181,20 +207,32 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                   onChange={(e) => setQuery(e.target.value)}
                 />
                 {query && (
-                  <button onClick={() => setQuery('')} aria-label="Limpar busca">
+                  <button
+                    onClick={() => setQuery("")}
+                    aria-label="Limpar busca"
+                  >
                     <X size={16} />
                   </button>
                 )}
               </label>
               {query.trim() && (
-                <div className="network-results" aria-label="Resultados da busca">
+                <div
+                  className="network-results"
+                  aria-label="Resultados da busca"
+                >
                   {results.length === 0 ? (
                     <p>Nenhum município encontrado.</p>
                   ) : (
                     results.slice(0, 9).map((m) => (
-                      <button type="button" key={m.id} onClick={() => choose(m, true)}>
+                      <button
+                        type="button"
+                        key={m.id}
+                        onClick={() => choose(m, true)}
+                      >
                         <span>{m.name}</span>
-                        <small>{isAvailable(m.id) ? 'Disponível' : 'Indisponível'}</small>
+                        <small>
+                          {isAvailable(m.id) ? "Disponível" : "Indisponível"}
+                        </small>
                       </button>
                     ))
                   )}
@@ -210,7 +248,11 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                 disabled={view.zoom >= 4 || travel}
                 onClick={() =>
                   setView(
-                    zoomView(view, view.zoom * 1.45, view.zoom === 1 ? selectedPoint : undefined),
+                    zoomView(
+                      view,
+                      view.zoom * 1.45,
+                      view.zoom === 1 ? selectedPoint : undefined,
+                    ),
                   )
                 }
               >
@@ -235,7 +277,9 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
             </div>
             <svg
               ref={svg}
-              className={'network-map' + (view.zoom > 1 ? ' network-pannable' : '')}
+              className={
+                "network-map" + (view.zoom > 1 ? " network-pannable" : "")
+              }
               viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
               role="group"
               aria-label="Mapa de Mato Grosso com a malha dos 142 municípios"
@@ -254,7 +298,13 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                   <stop stopColor="#75d76f" />
                   <stop offset="1" stopColor="#239647" />
                 </linearGradient>
-                <filter id="network-shadow" x="-15%" y="-15%" width="135%" height="135%">
+                <filter
+                  id="network-shadow"
+                  x="-15%"
+                  y="-15%"
+                  width="135%"
+                  height="135%"
+                >
                   <feDropShadow
                     dx="2"
                     dy="8"
@@ -264,9 +314,21 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                   />
                 </filter>
               </defs>
-              <g aria-hidden="true" pointerEvents="none" filter="url(#network-shadow)">
-                <path d={cityMap.outline} fill="#677970" transform="translate(2 11)" />
-                <path d={cityMap.outline} fill="#8f9c91" transform="translate(1 6)" />
+              <g
+                aria-hidden="true"
+                pointerEvents="none"
+                filter="url(#network-shadow)"
+              >
+                <path
+                  d={cityMap.outline}
+                  fill="#677970"
+                  transform="translate(2 11)"
+                />
+                <path
+                  d={cityMap.outline}
+                  fill="#8f9c91"
+                  transform="translate(1 6)"
+                />
               </g>
               {cityMap.municipalities.map((m) => {
                 const active = isAvailable(m.id);
@@ -277,17 +339,21 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                     data-municipality={m.id}
                     fillRule="evenodd"
                     className={
-                      'network-municipality' +
-                      (active ? ' network-available' : '') +
-                      (m.id === selected ? ' network-selected' : '') +
-                      (m.id === hovered ? ' network-hovered' : '')
+                      "network-municipality" +
+                      (active ? " network-available" : "") +
+                      (m.id === selected ? " network-selected" : "") +
+                      (m.id === hovered ? " network-hovered" : "")
                     }
-                    fill={active ? 'url(#network-active)' : 'url(#network-ground)'}
+                    fill={
+                      active ? "url(#network-active)" : "url(#network-ground)"
+                    }
                     vectorEffect="non-scaling-stroke"
                     onPointerEnter={() => {
                       if (!travel) setHovered(m.id);
                     }}
-                    onPointerLeave={() => setHovered((h) => (h === m.id ? null : h))}
+                    onPointerLeave={() =>
+                      setHovered((h) => (h === m.id ? null : h))
+                    }
                     onClick={
                       active
                         ? () => {
@@ -298,7 +364,7 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                   >
                     <title>
                       {m.name}
-                      {active ? ' · Disponível' : ' · Ainda não disponível'}
+                      {active ? " · Disponível" : " · Ainda não disponível"}
                     </title>
                   </path>
                 );
@@ -319,7 +385,7 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                     cx={m.point[0]}
                     cy={m.point[1]}
                     r={(visibleLabel(m) ? 2.15 : 1.25) / mapScale}
-                    fill={m.id === selected ? '#354a43' : '#596b65'}
+                    fill={m.id === selected ? "#354a43" : "#596b65"}
                     stroke="#eef0e9"
                     strokeWidth=".7"
                     vectorEffect="non-scaling-stroke"
@@ -340,13 +406,19 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                       if (!suppressClick.current) choose(m);
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
+                      if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         choose(m);
                       }
                     }}
                   >
-                    <ellipse cy="1" rx="10" ry="4" fill="#294c31" opacity=".25" />
+                    <ellipse
+                      cy="1"
+                      rx="10"
+                      ry="4"
+                      fill="#294c31"
+                      opacity=".25"
+                    />
                     <path
                       d="M0 0C-3 -7 -16 -18 -16 -28a16 16 0 1 1 32 0C16 -18 3 -7 0 0Z"
                       fill="#198845"
@@ -357,7 +429,15 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                   </g>
                 ))}
               {mapLabels.map(
-                ({ municipality: m, x, y, fontSize, strokeWidth, anchor, prominent }) => (
+                ({
+                  municipality: m,
+                  x,
+                  y,
+                  fontSize,
+                  strokeWidth,
+                  anchor,
+                  prominent,
+                }) => (
                   <text
                     key={m.id}
                     x={x}
@@ -365,7 +445,10 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                     fontSize={fontSize}
                     strokeWidth={strokeWidth}
                     textAnchor={anchor}
-                    className={'network-map-name' + (prominent ? ' network-name-active' : '')}
+                    className={
+                      "network-map-name" +
+                      (prominent ? " network-name-active" : "")
+                    }
                     pointerEvents="none"
                   >
                     {m.name}
@@ -389,7 +472,12 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                     fill="none"
                   />
                   <g>
-                    <animateMotion dur="1.8s" path={route} fill="freeze" rotate="auto" />
+                    <animateMotion
+                      dur="1.05s"
+                      path={route}
+                      fill="freeze"
+                      rotate="auto"
+                    />
                     <rect
                       x="-13"
                       y="-7"
@@ -400,7 +488,14 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                       stroke="#284b36"
                       strokeWidth="1.8"
                     />
-                    <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#bbd9de" />
+                    <rect
+                      x="-5"
+                      y="-5"
+                      width="10"
+                      height="10"
+                      rx="2"
+                      fill="#bbd9de"
+                    />
                     <path
                       d="M-9 -8h5m8 0h5m-18 16h5m8 0h5"
                       stroke="#26372c"
@@ -417,7 +512,14 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
               aria-label="Rosa dos ventos: norte para cima"
             >
               <svg viewBox="0 0 96 96" aria-hidden="true">
-                <circle cx="48" cy="48" r="31" fill="#f6f4e6" stroke="#82988a" strokeWidth="1.2" />
+                <circle
+                  cx="48"
+                  cy="48"
+                  r="31"
+                  fill="#f6f4e6"
+                  stroke="#82988a"
+                  strokeWidth="1.2"
+                />
                 <circle
                   cx="48"
                   cy="48"
@@ -426,7 +528,12 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                   stroke="#a7b3a3"
                   strokeDasharray="1.5 3.7"
                 />
-                <g fill="#294f3e" fontSize="11.5" fontWeight="800" textAnchor="middle">
+                <g
+                  fill="#294f3e"
+                  fontSize="11.5"
+                  fontWeight="800"
+                  textAnchor="middle"
+                >
                   <text x="48" y="12">
                     N
                   </text>
@@ -450,7 +557,14 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                 <path d="M48 19 48 43 39 48Z" fill="#61a17d" />
                 <path d="M48 77 57 48 48 53 39 48Z" fill="#b8a374" />
                 <path d="M48 77 48 53 39 48Z" fill="#e0d2a3" />
-                <circle cx="48" cy="48" r="4" fill="#3a5b46" stroke="#f9f6e5" strokeWidth="1.5" />
+                <circle
+                  cx="48"
+                  cy="48"
+                  r="4"
+                  fill="#3a5b46"
+                  stroke="#f9f6e5"
+                  strokeWidth="1.5"
+                />
               </svg>
             </div>
           </div>
@@ -481,19 +595,31 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
           <div className="network-card-body">
             <span className="network-state-label">MATO GROSSO</span>
             <h2>{city.name}</h2>
-            <span className={'network-status' + (available ? ' network-status-open' : '')}>
+            <span
+              className={
+                "network-status" + (available ? " network-status-open" : "")
+              }
+            >
               <i />
-              {available ? 'Cidade disponível' : 'Ainda não disponível'}
+              {available ? "Cidade disponível" : "Ainda não disponível"}
             </span>
             {available ? (
-              <button className="network-visit" type="button" disabled={travel} onClick={go}>
+              <button
+                ref={visitButton}
+                className="network-visit"
+                type="button"
+                disabled={travel}
+                onClick={go}
+              >
                 {travel ? (
                   <>
                     <Car size={19} /> Em viagem…
                   </>
                 ) : (
                   <>
-                    {selected === network.currentCityId ? 'Visitar cidade' : 'Visitar cidade'}
+                    {selected === network.currentCityId
+                      ? "Voltar à cidade"
+                      : "Visitar cidade"}
                     <ArrowRight size={19} />
                   </>
                 )}
@@ -504,17 +630,29 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
           </div>
           <div className="network-side-footer">
             <span>
-              {Array.from(network.destinations.values()).filter((d) => d.enabled).length} cidade
-              disponível
+              {
+                Array.from(network.destinations.values()).filter(
+                  (d) => d.enabled,
+                ).length
+              }{" "}
+              cidades disponíveis
             </span>
             <span>MT</span>
           </div>
         </aside>
       </div>
       {travel && (
-        <div role="status" className="network-travel-status">
-          <Car size={23} /> Chegando a {city.name}…
-        </div>
+        <NetworkTravel
+          origin={origin.name}
+          destination={city.name}
+          preview={
+            destination?.preview
+              ? import.meta.env.BASE_URL + destination.preview
+              : undefined
+          }
+          onComplete={finishTravel}
+          onCancel={cancelTravel}
+        />
       )}
     </dialog>
   );

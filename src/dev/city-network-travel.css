@@ -1,0 +1,285 @@
+/* Local-only scenic city-to-city transition, in the network dialog's top layer. */
+.network-journey {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f8f3de;
+  font-family: inherit;
+}
+.journey-scenery {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #96b49b;
+  transition: opacity 0.62s ease;
+}
+.journey-road .journey-scenery,
+.journey-arrival .journey-scenery {
+  opacity: 1;
+}
+.journey-scenery canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.journey-scenery-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #122c331f,
+    transparent 38%,
+    transparent 67%,
+    #182a2490
+  );
+}
+.journey-top {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: absolute;
+  inset: max(18px, env(safe-area-inset-top)) 18px auto;
+  z-index: 3;
+}
+.journey-itinerary {
+  background: #173d34ed;
+  border: 1px solid #b9cba389;
+  border-radius: 18px;
+  padding: 14px 22px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 35px #15352835;
+  max-width: calc(100% - 48px);
+}
+.journey-itinerary div {
+  min-width: 0;
+  text-align: center;
+}
+.journey-itinerary span:not(.journey-route-arrow) {
+  display: block;
+  font-size: 11px;
+  color: #bdd2ba;
+  margin-bottom: 4px;
+}
+.journey-itinerary strong {
+  display: block;
+  font-size: clamp(15px, 2vw, 23px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.journey-route-arrow {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: #365d4c;
+  color: #e7c987;
+  flex: none;
+}
+.journey-cancel {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #abc0a6;
+  border-radius: 50%;
+  background: #173d34;
+  color: #f7f2db;
+}
+.journey-cancel:hover,
+.journey-skip:hover {
+  background: #39634d;
+}
+.journey-bottom {
+  position: absolute;
+  z-index: 4;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 28px));
+}
+.journey-status {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  background: #173d34f5;
+  border: 1px solid #a7c3a479;
+  box-shadow: 0 12px 50px #172d2b60;
+  border-radius: 17px;
+  padding: 14px;
+}
+.journey-stage-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid #73946d;
+  background: #325c46;
+  color: #efcb76;
+  flex: none;
+}
+.journey-state {
+  flex: 1;
+  min-width: 0;
+}
+.journey-state strong {
+  display: block;
+  font-size: 16px;
+  color: #fff6de;
+  margin-bottom: 8px;
+}
+.journey-progress {
+  height: 6px;
+  border-radius: 99px;
+  background: #56735f;
+  overflow: hidden;
+}
+.journey-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #8cc574, #efc77c);
+  transition: width 100ms linear;
+}
+.journey-phases {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: #a0b5a2;
+  font-size: 10px;
+}
+.journey-phase-current,
+.journey-phase-done {
+  color: #f6e9c7;
+}
+.journey-skip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 10px;
+  min-height: 42px;
+  background: #284f3d;
+  color: #f2edda;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.journey-postcard {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: min(490px, calc(100% - 36px));
+  transform: translate(-50%, -50%);
+  background: #f8f1d8;
+  color: #204839;
+  text-align: center;
+  border: 3px solid #fdf9e7;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 16px 55px #193b326e;
+  animation: journey-postcard 0.52s cubic-bezier(0.15, 0.82, 0.24, 1.12) both;
+}
+.journey-postcard img {
+  width: 100%;
+  height: clamp(95px, 23vh, 188px);
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+.journey-arrival-text {
+  position: relative;
+  padding: 20px 15px 24px;
+}
+.journey-arrival-icon {
+  margin: -39px auto 6px;
+  width: 49px;
+  height: 49px;
+  display: grid;
+  place-items: center;
+  background: #28744e;
+  color: #fff3ce;
+  border: 3px solid #f8f1d8;
+  border-radius: 50%;
+  position: relative;
+}
+.journey-arrival-text:first-child .journey-arrival-icon {
+  margin: 0 auto 8px;
+}
+.journey-arrival-text p {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.journey-arrival-text h2 {
+  margin: 0;
+  font-size: clamp(27px, 4.4vw, 47px);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+@keyframes journey-postcard {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -43%) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@media (max-width: 600px) {
+  .journey-top {
+    inset: max(12px, env(safe-area-inset-top)) 10px auto;
+    justify-content: flex-start;
+  }
+  .journey-itinerary {
+    gap: 8px;
+    max-width: calc(100% - 46px);
+    width: 100%;
+    padding: 11px 7px;
+    border-radius: 13px;
+  }
+  .journey-route-arrow {
+    width: 27px;
+    height: 27px;
+  }
+  .journey-route-arrow svg {
+    width: 16px;
+  }
+  .journey-status {
+    gap: 8px;
+    padding: 10px;
+  }
+  .journey-stage-icon {
+    width: 35px;
+    height: 35px;
+    border-radius: 8px;
+  }
+  .journey-state strong {
+    font-size: 14px;
+  }
+  .journey-skip {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-scenery,
+  .journey-progress span {
+    transition: none;
+  }
+  .journey-postcard {
+    animation: none;
+  }
+}

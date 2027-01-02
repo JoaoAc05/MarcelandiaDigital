@@ -13,8 +13,7 @@ busca, zoom ou arraste após ampliar para consultar os 142 municípios.
 Apenas os destinos ativos têm botão de visita. Municípios indisponíveis
 podem ser localizados pela busca, sem redirecionamento.
 
-A viagem é uma animação ilustrativa (não uma rota rodoviária real) e
-respeita a preferência de movimento reduzido. Em desenvolvimento, voltar
+A viagem é uma animação ilustrativa de aproximadamente 7 segundos: partida no mapa, trecho de estrada com paisagem móvel e veículo, e cartão de chegada. Não representa uma rota rodoviária real. Pode ser pulada ou cancelada; respeita a preferência de movimento reduzido. Em desenvolvimento, voltar
 a Marcelândia mantém o ambiente local, sem abrir a versão pública.
 Para outros destinos, após a animação, utiliza-se a URL HTTPS configurada.
 

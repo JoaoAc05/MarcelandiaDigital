@@ -84,7 +84,12 @@
   padding: 0;
   border: 0;
   overflow: auto;
-  background: radial-gradient(ellipse at 48% 18%, #f0f4dd 0, #d9e7ca 70%, #c5d9b8 100%);
+  background: radial-gradient(
+    ellipse at 48% 18%,
+    #f0f4dd 0,
+    #d9e7ca 70%,
+    #c5d9b8 100%
+  );
   color: #264a32;
   font-family: inherit;
 }
@@ -488,36 +493,6 @@
   color: #bdd4a9;
   font-size: 11px;
 }
-.network-travel-status {
-  position: fixed;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  white-space: nowrap;
-  background: #244b32;
-  color: #f5f6d9;
-  border: 1px solid #a6c28d;
-  padding: 12px 18px;
-  border-radius: 99px;
-  box-shadow: 0 6px 18px #213e3360;
-  font-weight: 750;
-  z-index: 4;
-}
-.network-travelling {
-  animation: network-arrive 2.2s ease-in both;
-}
-@keyframes network-arrive {
-  0%,
-  82% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 @media (max-width: 780px) {
   .city-network-dialog[open] {
     display: block;
@@ -626,8 +601,7 @@
 @media (prefers-reduced-motion: reduce) {
   .city-network-dialog,
   .network-opening,
-  .network-opening svg,
-  .network-travelling {
+  .network-opening svg {
     animation: none !important;
   }
   .network-municipality {
