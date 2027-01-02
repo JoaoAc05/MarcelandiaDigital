@@ -1,9 +1,6 @@
-# Rede Minha Cidade Digital — experimento local
+# Rede Minha Cidade Digital
 
-Execute `npm ci` e `npm run dev:expresso` no ambiente de desenvolvimento.
-A rede e o Expresso estão restritos ao modo local `expresso` e a localhost.
-O build normal e o deploy público não contêm a placa, o mapa, os destinos
-ou as animações experimentais.
+Execute `npm ci` e `npm run dev` no ambiente de desenvolvimento. A rede de cidades está disponível no build normal e no deploy público. Apenas o Expresso do Conhecimento é experimental e restrito ao modo local `expresso`.
 
 ## Navegação
 
@@ -13,8 +10,7 @@ busca, zoom ou arraste após ampliar para consultar os 142 municípios.
 Apenas os destinos ativos têm botão de visita. Municípios indisponíveis
 podem ser localizados pela busca, sem redirecionamento.
 
-A viagem é uma animação ilustrativa de aproximadamente 7 segundos: partida no mapa, trecho de estrada com paisagem móvel e veículo, e cartão de chegada. Não representa uma rota rodoviária real. Pode ser pulada ou cancelada; respeita a preferência de movimento reduzido. Em desenvolvimento, voltar
-a Marcelândia mantém o ambiente local, sem abrir a versão pública.
+A viagem é uma animação ilustrativa de aproximadamente 7 segundos: partida no mapa, trecho de estrada com paisagem móvel e veículo, e cartão de chegada. Não representa uma rota rodoviária real. Pode ser pulada ou cancelada; respeita a preferência de movimento reduzido. Voltar à cidade de origem fecha o mapa diretamente, sem iniciar uma viagem ou abrir outra página.
 Para outros destinos, após a animação, utiliza-se a URL HTTPS configurada.
 
 ## Escolher o elemento de saída
@@ -24,7 +20,7 @@ Em `config/city-network-dev.json`, ajuste `exitStyle`:
 - `"monument"` (padrão desta versão): monumento de localização com globo e base circular.
 - `"sign"`: placa de trânsito original, rotacionada 90 graus e deslocada para a borda.
 
-Os dois modelos utilizam a mesma entrada para o mapa e são exclusivos do ambiente local.
+Os dois modelos utilizam a mesma entrada para o mapa.
 
 ## Cadastrar uma cidade
 
@@ -41,7 +37,7 @@ Fonte: IBGE, Malha Municipal 2025, Mato Grosso. Arquivo
 https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2025/UFs/MT/ .
 SHA-256: `86f3cc662ff63c9742f095ba60fa201721f8faf1d9dc4cd3f59c20028cc9b7a0`.
 
-Os municípios indisponíveis são cinza; os ativos são verdes. A tipografia mantém tamanho em pixels e os nomes são distribuídos sem sobreposição, incluindo mais municípios ao aproximar o mapa.
+Os municípios indisponíveis são cinza; os ativos são verdes. Apenas a cidade de origem exibe um pin, que é exclusivamente visual. Para selecionar um destino, clique no território verde ou utilize a busca. A tipografia mantém tamanho em pixels e os nomes são distribuídos sem sobreposição, incluindo mais municípios ao aproximar o mapa.
 
 Os 142 polígonos têm linhas compartilhadas simplificadas por cobertura
 (Shapely/GEOS), com tolerância de 0,0075 grau, orientação norte e

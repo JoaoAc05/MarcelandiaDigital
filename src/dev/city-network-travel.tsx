@@ -55,13 +55,31 @@ export default function NetworkTravel({
     const ctx = node.getContext("2d");
     let width = 0,
       height = 0;
+    const paint = (ms: number) => {
+      if (!ctx || width < 2 || height < 2) return;
+      drawRoadTrip(
+        ctx,
+        width,
+        height,
+        Math.max(0, ms - DEPARTURE_MS) / 1000,
+        Math.max(0, Math.min(1, (ms - ARRIVAL_MS + 1000) / 1000)),
+        destination,
+      );
+    };
     const resize = () => {
       const ratio = Math.min(1.25, window.devicePixelRatio || 1);
       width = Math.max(1, node.clientWidth);
       height = Math.max(1, node.clientHeight);
-      node.width = Math.round(width * ratio);
-      node.height = Math.round(height * ratio);
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      // Resizing the backing store erases the canvas. Only resize when
+      // necessary, and paint immediately so the road is ready before fading in.
+      if (node.width !== pixelWidth) node.width = pixelWidth;
+      if (node.height !== pixelHeight) node.height = pixelHeight;
       ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const now = performance.now();
+      paint(now - startedAt.current);
+      lastDraw = now;
     };
     const observer = new ResizeObserver(resize);
     observer.observe(node);
@@ -69,16 +87,9 @@ export default function NetworkTravel({
     const tick = (now: number) => {
       if (completed.current) return;
       const ms = now - startedAt.current;
-      if (ctx && ms >= DEPARTURE_MS - 300 && ms - lastDraw >= 32) {
-        lastDraw = ms;
-        drawRoadTrip(
-          ctx,
-          width,
-          height,
-          Math.max(0, ms - DEPARTURE_MS) / 1000,
-          Math.max(0, Math.min(1, (ms - ARRIVAL_MS + 1000) / 1000)),
-          destination,
-        );
+      if (ms >= DEPARTURE_MS - 300 && now - lastDraw >= 32) {
+        paint(ms);
+        lastDraw = now;
       }
       frame = requestAnimationFrame(tick);
     };

@@ -84,12 +84,7 @@
   padding: 0;
   border: 0;
   overflow: auto;
-  background: radial-gradient(
-    ellipse at 48% 18%,
-    #f0f4dd 0,
-    #d9e7ca 70%,
-    #c5d9b8 100%
-  );
+  background: radial-gradient(ellipse at 48% 18%, #f0f4dd 0, #d9e7ca 70%, #c5d9b8 100%);
   color: #264a32;
   font-family: inherit;
 }
@@ -108,8 +103,14 @@
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
+}
+/* A fixed journey must stay relative to the viewport, even after scrolling the map. */
+.city-network-dialog[open].network-travelling {
+  animation: none;
+  transform: none;
+  overflow: hidden;
 }
 .network-header {
   flex-shrink: 0;
@@ -303,12 +304,11 @@
   stroke-linejoin: round;
 }
 .network-pin {
-  cursor: pointer;
-  outline: none;
+  pointer-events: none;
 }
-.network-pin:hover path,
-.network-pin:focus-visible path {
-  stroke: #f7be55;
+.network-municipality.network-available:focus-visible {
+  outline: none;
+  stroke: #b27420;
   stroke-width: 3;
 }
 .network-map-name {
@@ -373,9 +373,7 @@
   font-size: 12px;
   color: #466344;
 }
-.network-map-meta small {
-  font-size: 11px;
-}
+
 .network-legend {
   display: flex;
   gap: 12px;
@@ -534,9 +532,7 @@
     font-size: 11px;
     gap: 5px;
   }
-  .network-map-meta small {
-    font-size: 10px;
-  }
+
   .network-compass {
     width: 58px;
     height: 58px;

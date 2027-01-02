@@ -135,6 +135,14 @@ export function layoutMunicipalityLabels(
     { x: pixelWidth - 52 - padX, y: 10 - padY, w: 52, h: 140 },
     { x: 0 - padX, y: 0 - padY, w: compact ? 62 : 90, h: compact ? 68 : 95 },
   ];
+  // Only the origin carries a pin. Reserve its real screen footprint so
+  // nearby destination labels can never overlap the marker.
+  const origin = municipalities.get(network.currentCityId)!;
+  if (visible.some((m) => m.id === origin.id)) {
+    const pinX = (origin.point[0] - view.x) * scale;
+    const pinY = (origin.point[1] - view.y) * scale;
+    occupied.push({ x: pinX - 12, y: pinY - 33, w: 24, h: 37 });
+  }
   const labels: MunicipalityLabel[] = [];
   for (const m of visible) {
     if (priority(m) === 4 && view.zoom < 1.6) continue;
@@ -145,13 +153,24 @@ export function layoutMunicipalityLabels(
       y = (m.point[1] - view.y) * scale;
     const estimatedWidth = Math.max(px * 2.2, m.name.length * px * 0.61);
     const lineHeight = px + 4;
-    const offset = isAvailable(m.id) ? 13 : 6;
+    const hasPin = m.id === network.currentCityId;
+    const offset = hasPin ? 17 : 6;
     const candidates: Array<[number, number, MunicipalityLabel['anchor']]> = [
       [x + offset, y - 3, 'start'],
       [x - offset - estimatedWidth, y - 3, 'end'],
-      [x - estimatedWidth / 2, y + (isAvailable(m.id) ? 17 : 14), 'middle'],
-      [x - estimatedWidth / 2, y - (isAvailable(m.id) ? 31 : 15), 'middle'],
+      [x - estimatedWidth / 2, y + (hasPin ? 20 : 14), 'middle'],
+      [x - estimatedWidth / 2, y - (hasPin ? 38 : 15), 'middle'],
     ];
+    // Active destinations must stay identifiable on compact maps, even if
+    // another city's marker occupies all of the closest label positions.
+    if (isAvailable(m.id)) {
+      candidates.push(
+        [x - estimatedWidth / 2, y - 42, 'middle'],
+        [x - estimatedWidth / 2, y + 42, 'middle'],
+        [x + offset, y - 24, 'start'],
+        [x - offset - estimatedWidth, y - 24, 'end'],
+      );
+    }
     for (const [left, baseline, anchor] of candidates) {
       const rect = { x: left - 2, y: baseline - px - 2, w: estimatedWidth + 4, h: lineHeight };
       if (

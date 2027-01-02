@@ -136,3 +136,36 @@ assert.ok(TRAVEL_MS > ARRIVAL_MS && TRAVEL_MS < 8000);
 assert.equal(travelProgress(-100), 0);
 assert.equal(travelProgress(TRAVEL_MS + 100), 1);
 assert.ok(travelProgress(2000) > travelProgress(1000));
+
+const expectedUrls = {
+  5105580: "https://marcelandiadigital.com.br/",
+  5107909: "https://sinopdigital.com.br/",
+};
+for (const [id, url] of Object.entries(expectedUrls)) {
+  assert.equal(network.destinations.get(id)?.url, url);
+  assert.equal(isAvailable(id), true);
+}
+const otherCityId = Object.keys(expectedUrls).find(
+  (id) => id !== network.currentCityId,
+);
+const originPoint = municipalities.get(network.currentCityId).point;
+const destinationPoint = municipalities.get(otherCityId).point;
+assert.ok(
+  tripPath(originPoint, destinationPoint).startsWith(
+    "M" + originPoint.join(","),
+  ),
+);
+assert.ok(
+  tripPath(originPoint, destinationPoint).endsWith(destinationPoint.join(",")),
+);
+
+// On a compact map both active cities must remain named even with one pin.
+for (const selected of Object.keys(expectedUrls)) {
+  const labels = layoutMunicipalityLabels(homeView, 366, 300, selected, null);
+  for (const id of Object.keys(expectedUrls)) {
+    assert.ok(
+      labels.some((label) => label.municipality.id === id),
+      "Active city label missing: " + id,
+    );
+  }
+}

@@ -47,6 +47,7 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
   } | null>(null);
   const suppressClick = useRef(false);
   const visitButton = useRef<HTMLButtonElement>(null);
+  const preTravelScroll = useRef(0);
   const city = municipalities.get(selected)!;
   const available = isAvailable(selected),
     destination = network.destinations.get(selected);
@@ -89,18 +90,23 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
   }
   function finishTravel() {
     if (!destination?.enabled) return;
-    // The current-city test deliberately returns to the local scene.
+    // Returning to the current city never requires leaving this page.
     if (selected === network.currentCityId) onClose();
     else window.location.assign(destination.url);
   }
   function cancelTravel() {
     setTravel(false);
-    requestAnimationFrame(() =>
-      visitButton.current?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => {
+      if (dialog.current) dialog.current.scrollTop = preTravelScroll.current;
+      visitButton.current?.focus({ preventScroll: true });
+    });
   }
   function go() {
     if (!destination?.enabled || travel) return;
+    if (selected === network.currentCityId) {
+      onClose();
+      return;
+    }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finishTravel();
       return;
@@ -108,6 +114,9 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
     setQuery("");
     setHovered(null);
     setView(homeView);
+    // Start at the map rather than at the scrolled destination card on mobile.
+    preTravelScroll.current = dialog.current?.scrollTop ?? 0;
+    if (dialog.current) dialog.current.scrollTop = 0;
     setTravel(true);
   }
   const route = tripPath(origin.point, city.point);
@@ -167,7 +176,7 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={dialog}
-      className="city-network-dialog"
+      className={"city-network-dialog" + (travel ? " network-travelling" : "")}
       aria-labelledby="network-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -282,7 +291,7 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
               }
               viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
               role="group"
-              aria-label="Mapa de Mato Grosso com a malha dos 142 municípios"
+              aria-label={`Mapa de Mato Grosso. Você está em ${origin.name}.`}
               onPointerDown={startDrag}
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
@@ -337,6 +346,19 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                     key={m.id}
                     d={m.d}
                     data-municipality={m.id}
+                    role={active ? "button" : undefined}
+                    tabIndex={active && !travel ? 0 : undefined}
+                    aria-label={active ? `Selecionar ${m.name}` : undefined}
+                    onKeyDown={
+                      active
+                        ? (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              choose(m);
+                            }
+                          }
+                        : undefined
+                    }
                     fillRule="evenodd"
                     className={
                       "network-municipality" +
@@ -392,42 +414,23 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                     pointerEvents="none"
                   />
                 ))}
-              {cityMap.municipalities
-                .filter((is) => isAvailable(is.id))
-                .map((m) => (
-                  <g
-                    key={m.id}
-                    transform={`translate(${m.point[0]} ${m.point[1]}) scale(${0.72 / mapScale})`}
-                    className="network-pin"
-                    role="button"
-                    tabIndex={travel ? -1 : 0}
-                    aria-label={`Selecionar ${m.name}`}
-                    onClick={() => {
-                      if (!suppressClick.current) choose(m);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        choose(m);
-                      }
-                    }}
-                  >
-                    <ellipse
-                      cy="1"
-                      rx="10"
-                      ry="4"
-                      fill="#294c31"
-                      opacity=".25"
-                    />
-                    <path
-                      d="M0 0C-3 -7 -16 -18 -16 -28a16 16 0 1 1 32 0C16 -18 3 -7 0 0Z"
-                      fill="#198845"
-                      stroke="#fcfae4"
-                      strokeWidth="2"
-                    />
-                    <circle cy="-28" r="6" fill="#fbf9dc" />
-                  </g>
-                ))}
+              <g
+                transform={`translate(${origin.point[0]} ${origin.point[1]}) scale(${0.72 / mapScale})`}
+                className="network-pin"
+                data-current-city={origin.id}
+                aria-hidden="true"
+                pointerEvents="none"
+                focusable="false"
+              >
+                <ellipse cy="1" rx="10" ry="4" fill="#294c31" opacity=".25" />
+                <path
+                  d="M0 0C-3 -7 -16 -18 -16 -28a16 16 0 1 1 32 0C16 -18 3 -7 0 0Z"
+                  fill="#198845"
+                  stroke="#fcfae4"
+                  strokeWidth="2"
+                />
+                <circle cy="-28" r="6" fill="#fbf9dc" />
+              </g>
               {mapLabels.map(
                 ({
                   municipality: m,
@@ -577,7 +580,6 @@ export default function CityNetworkMap({ onClose }: { onClose: () => void }) {
                 <i /> Ainda não disponível
               </span>
             </div>
-            <small>IBGE · Malha Municipal 2025 · 142 municípios</small>
           </footer>
         </div>
         <aside className="network-side" aria-label="Cidade selecionada">
